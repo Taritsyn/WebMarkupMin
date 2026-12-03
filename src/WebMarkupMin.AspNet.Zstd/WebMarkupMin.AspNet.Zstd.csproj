@@ -20,10 +20,11 @@
     <Description>WebMarkupMin.AspNet.Zstd contains one compressor-adapter for compression of text content by using the Zstd (Zstandard) algorithm - `LegacyZstdCompressor`.
 `LegacyZstdCompressor` is based on the ZstdSharp library and is intended for old versions of ASP.NET.</Description>
     <PackageTags>WebMarkupMin;ASP.NET;Compression;Zstd;Zstandard</PackageTags>
+    <PackageReleaseNotes>Added support for the ZstdSharp version 0.9.1.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
 
     <ProjectReference Include="../WebMarkupMin.AspNet.Common/WebMarkupMin.AspNet.Common.csproj" />
   </ItemGroup>
