@@ -19,7 +19,7 @@
    =============
    RELEASE NOTES
    =============
-   Added support for the NUglify version 1.24.0.
+   Added support for the NUglify version 1.24.1.
 
    =============
    DOCUMENTATION
