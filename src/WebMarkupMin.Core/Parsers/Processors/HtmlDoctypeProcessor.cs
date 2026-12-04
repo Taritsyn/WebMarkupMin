@@ -54,7 +54,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			doctype = null;
 			doctypeLength = 0;
 
-			SaveInitialPosition();
+			_innerContext.SaveState();
 
 			if (ProcessDoctypeBeginPart(out string instruction))
 			{
@@ -68,7 +68,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 					if (isProcessed)
 					{
 						doctype = new HtmlDoctype(instruction, spaceBeforeRootElement, rootElement);
-						RestoreInitialPosition(out doctypeLength);
+						_innerContext.RestoreSavedState(out doctypeLength);
 
 						return isProcessed;
 					}
@@ -149,7 +149,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 					{
 						doctype = new HtmlDoctype(instruction, spaceBeforeRootElement, rootElement, publicity,
 							publicId, systemId);
-						RestoreInitialPosition(out doctypeLength);
+						_innerContext.RestoreSavedState(out doctypeLength);
 
 						return isProcessed;
 					}

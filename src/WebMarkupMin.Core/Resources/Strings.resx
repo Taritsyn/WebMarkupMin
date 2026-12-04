@@ -249,4 +249,7 @@
   <data name="ErrorMessage_XhtmlDocumentMinificationByHtmlMinifierWithoutDoctypeShorteningNotSupported" xml:space="preserve">
     <value>Minification of XHTML document by the HTML Minifier without `DOCTYPE` shortening is no longer supported! Set the `UseShortDoctype` property to `true`, or use an XHTML Minifier.</value>
   </data>
+  <data name="ErrorMessage_RestoringInnerMarkupParsingContextStateFailed" xml:space="preserve">
+    <value>It is impossible to restore a state of the inner markup parsing context because it was not saved!</value>
+  </data>
 </root>

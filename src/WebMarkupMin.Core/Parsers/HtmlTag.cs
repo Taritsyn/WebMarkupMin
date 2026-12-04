@@ -35,12 +35,12 @@ namespace WebMarkupMin.Core.Parsers
 		}
 
 		/// <summary>
-		/// Gets a flags
+		/// Gets or sets a flags
 		/// </summary>
 		public HtmlTagFlags Flags
 		{
 			get;
-			private set;
+			set;
 		}
 
 		/// <summary>

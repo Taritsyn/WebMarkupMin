@@ -409,6 +409,14 @@ namespace WebMarkupMin.Core.Resources
 			get { return GetString("ErrorMessage_XhtmlDocumentMinificationByHtmlMinifierWithoutDoctypeShorteningNotSupported"); }
 		}
 
+		/// <summary>
+		/// Looks up a localized string similar to "It is impossible to restore a state of the inner markup parsing context because it was not saved!"
+		/// </summary>
+		public static string ErrorMessage_RestoringInnerMarkupParsingContextStateFailed
+		{
+			get { return GetString("ErrorMessage_RestoringInnerMarkupParsingContextStateFailed"); }
+		}
+
 		private static string GetString(string name)
 		{
 			string value = ResourceManager.GetString(name, _resourceCulture);

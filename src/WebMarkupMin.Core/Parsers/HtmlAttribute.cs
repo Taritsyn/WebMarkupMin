@@ -80,7 +80,7 @@ namespace WebMarkupMin.Core.Parsers
 		}
 
 		/// <summary>
-		/// Gets a type
+		/// Gets or sets a type
 		/// </summary>
 		public HtmlAttributeType Type
 		{

@@ -46,8 +46,8 @@
    =============
    RELEASE NOTES
    =============
-   Fixed a error that occurred when restoring the initial position of the HTML
-   document type declaration.
+   Part of the logic for parsing HTML tags has been moved from the `HtmlParser`
+   class to a `HtmlTagProcessor` class.
 
    =============
    DOCUMENTATION

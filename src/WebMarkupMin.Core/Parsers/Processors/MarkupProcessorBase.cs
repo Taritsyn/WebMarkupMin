@@ -10,7 +10,6 @@ namespace WebMarkupMin.Core.Parsers.Processors
 	internal abstract class MarkupProcessorBase : IDisposable
 	{
 		protected InnerMarkupParsingContext _innerContext;
-		private int _initialPosition = -1;
 
 
 		/// <summary>
@@ -22,22 +21,6 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			_innerContext = innerContext;
 		}
 
-
-		protected void SaveInitialPosition()
-		{
-			_initialPosition = _innerContext.Position;
-		}
-
-		protected void RestoreInitialPosition(out int charOffset)
-		{
-			if (_initialPosition < 0)
-			{
-				throw new IndexOutOfRangeException();
-			}
-
-			charOffset = _innerContext.Position - _initialPosition;
-			_innerContext.Position = _initialPosition;
-		}
 
 		protected bool ProcessWhitespace()
 		{
@@ -66,10 +49,9 @@ namespace WebMarkupMin.Core.Parsers.Processors
 		/// <summary>
 		/// Disposes the HTML document type processor
 		/// </summary>
-		public void Dispose()
+		public virtual void Dispose()
 		{
 			_innerContext = null;
-			_initialPosition = -1;
 		}
 
 		#endregion

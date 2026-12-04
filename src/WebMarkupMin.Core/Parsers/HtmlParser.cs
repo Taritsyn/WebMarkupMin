@@ -34,24 +34,6 @@ namespace WebMarkupMin.Core.Parsers
 
 		private static readonly Regex _xmlDeclarationRegex = new Regex(@"^<\?xml\s+[^>]+\s*\?>",
 			RegexOptions.IgnoreCase | TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _startTagBeginPartRegex = new Regex(@"^<(?<tagName>" + CommonRegExps.HtmlTagNamePattern + ")",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _startTagEndPartRegex = new Regex(@"^\s*(?<emptyTagSlash>/)?>",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _endTagRegex = new Regex(@"^<\/(?<tagName>" + CommonRegExps.HtmlTagNamePattern + @")\s*>",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _attributeRegex =
-			new Regex(@"^\s*(?<name>" + CommonRegExps.HtmlAttributeNamePattern + @")" +
-				"(?:" +
-					@"\s*(?<equalSign>=)\s*" +
-					"(?:" +
-						@"(?:""(?<value>[^""]*)"")" +
-						@"|(?:'(?<value>[^']*)')" +
-						@"|(?<value>[^\s""'`=<>]+)" +
-					")?" +
-				")?",
-				TargetFrameworkShortcuts.PerformanceRegexOptions)
-				;
 
 		private static readonly Regex _hiddenIfCommentRegex = new Regex(@"^<!--\[if\s+(?<expression>[^\]]+?)\]>",
 			RegexOptions.IgnoreCase | TargetFrameworkShortcuts.PerformanceRegexOptions);
@@ -97,11 +79,6 @@ namespace WebMarkupMin.Core.Parsers
 			HtmlAttributeTypeDeterminer.Instance;
 
 		/// <summary>
-		/// Temporary list of attributes
-		/// </summary>
-		private readonly List<HtmlAttribute> _tempAttributes = new List<HtmlAttribute>();
-
-		/// <summary>
 		/// Stack of conditional comment types
 		/// </summary>
 		private readonly Stack<HtmlConditionalCommentType> _conditionalCommentTypeStack =
@@ -121,6 +98,11 @@ namespace WebMarkupMin.Core.Parsers
 		/// HTML document type processor
 		/// </summary>
 		private HtmlDoctypeProcessor _doctypeProcessor;
+
+		/// <summary>
+		/// HTML tag processor
+		/// </summary>
+		private HtmlTagProcessor _tagProcessor;
 
 		/// <summary>
 		/// Gets a common markup parsing handlers
@@ -156,6 +138,7 @@ namespace WebMarkupMin.Core.Parsers
 			_innerContext = new InnerMarkupParsingContext(content);
 			_context = new MarkupParsingContext(_innerContext);
 			_doctypeProcessor = new HtmlDoctypeProcessor(_innerContext);
+			_tagProcessor = new HtmlTagProcessor(_innerContext);
 
 			int endPosition = contentLength - 1;
 			int previousPosition = -1;
@@ -304,7 +287,6 @@ namespace WebMarkupMin.Core.Parsers
 			finally
 			{
 				_tagStack.Clear();
-				_tempAttributes.Clear();
 				_conditionalCommentTypeStack.Clear();
 				_nonValidatingConditionalCommentOpened = false;
 				_xmlTagOpened = false;
@@ -315,6 +297,12 @@ namespace WebMarkupMin.Core.Parsers
 				{
 					_doctypeProcessor.Dispose();
 					_doctypeProcessor = null;
+				}
+
+				if (_tagProcessor is not null)
+				{
+					_tagProcessor.Dispose();
+					_tagProcessor = null;
 				}
 			}
 		}
@@ -513,76 +501,11 @@ namespace WebMarkupMin.Core.Parsers
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
 		private bool ProcessStartTag()
 		{
-			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-
-			Match startTagBeginPartMatch = _startTagBeginPartRegex.Match(content, _innerContext.Position,
-				_innerContext.RemainderLength);
-			if (startTagBeginPartMatch.Success)
+			bool isProcessed = _tagProcessor.ProcessStartTag(out HtmlTag tag, out int tagLength);
+			if (isProcessed)
 			{
-				string startTagName = startTagBeginPartMatch.Groups["tagName"].Value;
-				string startTagNameInLowercase = startTagName;
-				if (Utils.ContainsUppercaseChars(startTagName))
-				{
-					startTagNameInLowercase = startTagName.ToLowerInvariant();
-				}
-				List<HtmlAttribute> attributes = null;
-				bool isEmptyTag;
-
-				_innerContext.IncreasePosition(startTagBeginPartMatch.Length);
-
-				isProcessed = ProcessStartTagEndPart(out isEmptyTag);
-				if (!isProcessed)
-				{
-					attributes = ProcessAttributes();
-					isProcessed = ProcessStartTagEndPart(out isEmptyTag);
-				}
-
-				if (isProcessed)
-				{
-					attributes = attributes ?? new List<HtmlAttribute>();
-					ParseStartTag(startTagName, startTagNameInLowercase, attributes, isEmptyTag);
-				}
-				else
-				{
-					int currentPosition = _innerContext.Position;
-					int invalidCharPosition = SourceCodeNavigator.FindNextNonWhitespaceChar(content,
-						currentPosition, _innerContext.RemainderLength);
-
-					int invalidCharOffset = invalidCharPosition - currentPosition;
-					if (invalidCharOffset > 0)
-					{
-						_innerContext.IncreasePosition(invalidCharOffset);
-					}
-
-					throw new MarkupParsingException(
-						string.Format(Strings.ErrorMessage_InvalidCharactersInStartTag, startTagName),
-						_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
-				}
-			}
-
-			return isProcessed;
-		}
-
-		/// <summary>
-		/// Process a end part of start tag
-		/// </summary>
-		/// <param name="isEmptyTag">Flag that tag is empty</param>
-		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
-		private bool ProcessStartTagEndPart(out bool isEmptyTag)
-		{
-			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			isEmptyTag = false;
-
-			Match startTagEndPartMatch = _startTagEndPartRegex.Match(content, _innerContext.Position,
-				_innerContext.RemainderLength);
-			if (startTagEndPartMatch.Success)
-			{
-				isEmptyTag = startTagEndPartMatch.Groups["emptyTagSlash"].Success;
-
-				_innerContext.IncreasePosition(startTagEndPartMatch.Length);
-				isProcessed = true;
+				ParseStartTag(tag);
+				_innerContext.IncreasePosition(tagLength);
 			}
 
 			return isProcessed;
@@ -594,23 +517,11 @@ namespace WebMarkupMin.Core.Parsers
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
 		private bool ProcessEndTag()
 		{
-			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-
-			Match match = _endTagRegex.Match(content, _innerContext.Position, _innerContext.RemainderLength);
-			if (match.Success)
+			bool isProcessed = _tagProcessor.ProcessEndTag(out HtmlTag tag, out int tagLength);
+			if (isProcessed)
 			{
-				string endTagName = match.Groups["tagName"].Value;
-				string endTagNameInLowercase = endTagName;
-				if (Utils.ContainsUppercaseChars(endTagName))
-				{
-					endTagNameInLowercase = endTagName.ToLowerInvariant();
-				}
-
-				ParseEndTag(endTagName, endTagNameInLowercase);
-
-				_innerContext.IncreasePosition(match.Length);
-				isProcessed = true;
+				ParseEndTag(tag);
+				_innerContext.IncreasePosition(tagLength);
 			}
 
 			return isProcessed;
@@ -683,7 +594,7 @@ namespace WebMarkupMin.Core.Parsers
 
 						_handlers.EmbeddedCode?.Invoke(_context, code);
 
-						ParseEndTag(stackedTagName, stackedTagNameInLowercase);
+						ParseEndTag(stackedTag);
 
 						_innerContext.IncreasePosition(codeAndEndTagLength);
 					}
@@ -737,120 +648,6 @@ namespace WebMarkupMin.Core.Parsers
 				_handlers.Text?.Invoke(_context, text);
 				_innerContext.IncreasePosition(text.Length);
 			}
-		}
-
-		/// <summary>
-		/// Process a attributes
-		/// </summary>
-		/// <returns>List of attributes</returns>
-		private List<HtmlAttribute> ProcessAttributes()
-		{
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
-			SourceCodeNodeCoordinates currentCoordinates = _innerContext.NodeCoordinates;
-
-			Match match = _attributeRegex.Match(content, currentPosition, _innerContext.RemainderLength);
-
-			while (match.Success)
-			{
-				GroupCollection groups = match.Groups;
-				Group nameGroup = groups["name"];
-				Group equalSignGroup = groups["equalSign"];
-				Group valueGroup = groups["value"];
-
-				string name = nameGroup.Value;
-				string nameInLowercase = name;
-				if (Utils.ContainsUppercaseChars(name))
-				{
-					nameInLowercase = name.ToLowerInvariant();
-				}
-				string value = null;
-				char quoteChar = '\0';
-
-				if (equalSignGroup.Success)
-				{
-					if (valueGroup.Success)
-					{
-						value = valueGroup.Value;
-						if (!string.IsNullOrWhiteSpace(value))
-						{
-							value = HtmlAttributeValueHelpers.Decode(value);
-						}
-
-						char charBeforeValue;
-						if (content.TryGetChar(valueGroup.Index - 1, out charBeforeValue))
-						{
-							quoteChar = charBeforeValue == '"' || charBeforeValue == '\'' ?
-								charBeforeValue : '\0';
-						}
-					}
-					else
-					{
-						value = string.Empty;
-					}
-				}
-
-				var nameCoordinates = SourceCodeNodeCoordinates.Empty;
-				int namePosition = -1;
-				if (nameGroup.Success)
-				{
-					namePosition = nameGroup.Index;
-				}
-
-				if (namePosition != -1)
-				{
-					int lineCount;
-					int charRemainderCount;
-
-					SourceCodeNavigator.CalculateLineCount(content, currentPosition,
-						namePosition - currentPosition, out lineCount, out charRemainderCount);
-					nameCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
-						currentCoordinates, lineCount, charRemainderCount);
-
-					currentPosition = namePosition;
-					currentCoordinates = nameCoordinates;
-				}
-
-				var valueCoordinates = SourceCodeNodeCoordinates.Empty;
-				int valuePosition = -1;
-				if (valueGroup.Success)
-				{
-					valuePosition = valueGroup.Index;
-				}
-
-				if (valuePosition != -1)
-				{
-					int lineCount;
-					int charRemainderCount;
-
-					SourceCodeNavigator.CalculateLineCount(content, currentPosition,
-						valuePosition - currentPosition, out lineCount, out charRemainderCount);
-					valueCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
-						currentCoordinates, lineCount, charRemainderCount);
-
-					currentPosition = valuePosition;
-					currentCoordinates = valueCoordinates;
-				}
-
-				var attribute = new HtmlAttribute(name, nameInLowercase, value, quoteChar,
-					HtmlAttributeType.Unknown, nameCoordinates, valueCoordinates);
-				_tempAttributes.Add(attribute);
-
-				_innerContext.IncreasePosition(match.Length);
-				match = _attributeRegex.Match(content, _innerContext.Position, _innerContext.RemainderLength);
-			}
-
-			int attributeCount = _tempAttributes.Count;
-			var attributes = new List<HtmlAttribute>(attributeCount);
-
-			for (int attributeIndex = 0; attributeIndex < attributeCount; attributeIndex++)
-			{
-				attributes.Add(_tempAttributes[attributeIndex]);
-			}
-
-			_tempAttributes.Clear();
-
-			return attributes;
 		}
 
 		#endregion
@@ -930,13 +727,12 @@ namespace WebMarkupMin.Core.Parsers
 		/// <summary>
 		/// Parses a start tag
 		/// </summary>
-		/// <param name="tagName">Tag name</param>
-		/// <param name="tagNameInLowercase">Tag name in lowercase</param>
-		/// <param name="attributes">List of attributes</param>
-		/// <param name="isEmptyTag">Flag that tag is empty</param>
-		private void ParseStartTag(string tagName, string tagNameInLowercase, List<HtmlAttribute> attributes,
-			bool isEmptyTag)
+		/// <param name="tag">Tag</param>
+		private void ParseStartTag(HtmlTag tag)
 		{
+			string tagNameInLowercase = tag.NameInLowercase;
+			List<HtmlAttribute> attributes = tag.Attributes;
+			bool isEmptyTag = tag.Flags.IsSet(HtmlTagFlags.Empty);
 			HtmlTagFlags tagFlags = GetTagFlagsByName(tagNameInLowercase);
 
 			if (_tagStack.Count > 0 && tagFlags.IsSet(HtmlTagFlags.Optional))
@@ -964,7 +760,7 @@ namespace WebMarkupMin.Core.Parsers
 
 				if (optionalEndTag is not null)
 				{
-					ParseEndTag(optionalEndTag.Name, optionalEndTag.NameInLowercase);
+					ParseEndTag(optionalEndTag);
 				}
 			}
 
@@ -986,7 +782,7 @@ namespace WebMarkupMin.Core.Parsers
 					attribute.NameInLowercase, attributes);
 			}
 
-			var tag = new HtmlTag(tagName, tagNameInLowercase, attributes, tagFlags);
+			tag.Flags = tagFlags;
 
 			if (!isEmptyTag)
 			{
@@ -1007,11 +803,11 @@ namespace WebMarkupMin.Core.Parsers
 		/// <summary>
 		/// Parses a end tag
 		/// </summary>
-		/// <param name="tagName">Tag name</param>
-		/// <param name="tagNameInLowercase">Tag name in lowercase</param>
-		private void ParseEndTag(string tagName, string tagNameInLowercase)
+		/// <param name="tag">Tag</param>
+		private void ParseEndTag(HtmlTag tag)
 		{
-			HtmlTag tag = null;
+			HtmlTag newTag = null;
+			string tagNameInLowercase = tag.NameInLowercase;
 
 			if (_tagStack.Count > 0
 				&& (!_nonValidatingConditionalCommentOpened || _tagTypeDeterminer.IsTagWithEmbeddedCode(tagNameInLowercase)))
@@ -1024,10 +820,17 @@ namespace WebMarkupMin.Core.Parsers
 					{
 						HtmlTag stackedTag = _tagStack.Pop();
 						bool isCurrentTag = stackedTag == currentStackedTag;
-						string endTagName = isCurrentTag ? tagName : stackedTag.Name;
+						if (isCurrentTag)
+						{
+							newTag = tag;
+							newTag.Flags = stackedTag.Flags;
+						}
+						else
+						{
+							newTag = new HtmlTag(stackedTag.Name, stackedTag.NameInLowercase, stackedTag.Flags);
+						}
 
-						tag = new HtmlTag(endTagName, stackedTag.NameInLowercase, stackedTag.Flags);
-						InternalParseEndTag(tag);
+						InternalParseEndTag(newTag);
 
 						if (isCurrentTag)
 						{
@@ -1037,9 +840,10 @@ namespace WebMarkupMin.Core.Parsers
 				}
 			}
 
-			if (tag is null)
+			if (newTag is null)
 			{
-				tag = new HtmlTag(tagName, tagNameInLowercase, GetTagFlagsByName(tagNameInLowercase));
+				tag.Flags = GetTagFlagsByName(tagNameInLowercase);
+
 				InternalParseEndTag(tag);
 			}
 		}

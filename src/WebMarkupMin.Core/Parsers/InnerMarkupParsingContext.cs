@@ -1,5 +1,6 @@
 ﻿using System;
 
+using WebMarkupMin.Core.Resources;
 using WebMarkupMin.Core.Utilities;
 
 namespace WebMarkupMin.Core.Parsers
@@ -30,6 +31,11 @@ namespace WebMarkupMin.Core.Parsers
 		private int _peekedCharOffset;
 
 		/// <summary>
+		/// Saved state of the inner markup parsing context
+		/// </summary>
+		private InnerMarkupParsingContextState _savedState;
+
+		/// <summary>
 		/// Gets a source code
 		/// </summary>
 		public string SourceCode
@@ -38,22 +44,11 @@ namespace WebMarkupMin.Core.Parsers
 		}
 
 		/// <summary>
-		/// Gets or sets a current parsing position
+		/// Gets a current parsing position
 		/// </summary>
 		public int Position
 		{
 			get { return _position; }
-			set
-			{
-				if (value < 0)
-				{
-					throw new ArgumentOutOfRangeException(nameof(value));
-				}
-
-				_nodeCoordinates = SourceCodeNavigator.CalculateNodeCoordinates(_sourceCode, value);
-				_position = value;
-				_peekedCharOffset = 0;
-			}
 		}
 
 		/// <summary>
@@ -91,6 +86,7 @@ namespace WebMarkupMin.Core.Parsers
 			_position = 0;
 			_nodeCoordinates = new SourceCodeNodeCoordinates(1, 1);
 			_peekedCharOffset = 0;
+			_savedState = InnerMarkupParsingContextState.Empty;
 		}
 
 		/// <summary>
@@ -169,6 +165,85 @@ namespace WebMarkupMin.Core.Parsers
 			}
 
 			return peekedChar;
+		}
+
+		/// <summary>
+		/// Saves a state of the inner markup parsing context
+		/// </summary>
+		public void SaveState()
+		{
+			_savedState = new InnerMarkupParsingContextState(_position, _nodeCoordinates, _peekedCharOffset);
+		}
+
+		/// <summary>
+		/// Restores a state of the inner markup parsing context
+		/// </summary>
+		/// <param name="charOffset">Difference between the current parsing position and the saved one</param>
+		/// <exception cref="InvalidOperationException"/>
+		public void RestoreSavedState(out int charOffset)
+		{
+			if (_savedState.IsEmpty)
+			{
+				throw new InvalidOperationException(
+					Strings.ErrorMessage_RestoringInnerMarkupParsingContextStateFailed);
+			}
+
+			charOffset = _position - _savedState.Position;
+
+			_position = _savedState.Position;
+			_nodeCoordinates = _savedState.NodeCoordinates;
+			_peekedCharOffset = _savedState.PeekedCharOffset;
+
+			_savedState = InnerMarkupParsingContextState.Empty;
+		}
+
+
+		/// <summary>
+		/// State of the inner markup parsing context
+		/// </summary>
+		private readonly struct InnerMarkupParsingContextState
+		{
+			/// <summary>
+			/// Gets a current parsing position
+			/// </summary>
+			public readonly int Position;
+
+			/// <summary>
+			/// Gets a node coordinates
+			/// </summary>
+			public readonly SourceCodeNodeCoordinates NodeCoordinates;
+
+			/// <summary>
+			/// Gets a offset for peeked character
+			/// </summary>
+			public readonly int PeekedCharOffset;
+
+			/// <summary>
+			/// Represents a empty state of the inner markup parsing context
+			/// </summary>
+			public static readonly InnerMarkupParsingContextState Empty = new(-1, SourceCodeNodeCoordinates.Empty, -1);
+
+			/// <summary>
+			/// Gets a value indicating whether this state of the inner markup parsing context is empty
+			/// </summary>
+			public bool IsEmpty
+			{
+				get { return Position == -1 && NodeCoordinates.IsEmpty && PeekedCharOffset == -1; }
+			}
+
+
+			/// <summary>
+			/// Constructs an instance of the inner markup parsing context state
+			/// </summary>
+			/// <param name="position">Current parsing position</param>
+			/// <param name="nodeCoordinates">Node coordinates</param>
+			/// <param name="peekedCharOffset">Offset for peeked character</param>
+			public InnerMarkupParsingContextState(int position, SourceCodeNodeCoordinates nodeCoordinates, int peekedCharOffset)
+			{
+				Position = position;
+				NodeCoordinates = nodeCoordinates;
+				PeekedCharOffset = peekedCharOffset;
+			}
 		}
 	}
 }
