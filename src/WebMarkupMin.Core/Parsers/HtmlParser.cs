@@ -485,7 +485,7 @@ namespace WebMarkupMin.Core.Parsers
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
 		private bool ProcessStartTag()
 		{
-			bool isProcessed = HtmlTagProcessor.ProcessStartTag(_innerContext, _tempAttributes, out HtmlTag tag,
+			bool isProcessed = HtmlStartTagProcessor.Process(_innerContext, _tempAttributes, out HtmlTag tag,
 				out int tagLength);
 			if (isProcessed)
 			{
@@ -502,7 +502,7 @@ namespace WebMarkupMin.Core.Parsers
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
 		private bool ProcessEndTag()
 		{
-			bool isProcessed = HtmlTagProcessor.ProcessEndTag(_innerContext, out HtmlTag tag, out int tagLength);
+			bool isProcessed = HtmlEndTagProcessor.Process(_innerContext, out HtmlTag tag, out int tagLength);
 			if (isProcessed)
 			{
 				ParseEndTag(tag);

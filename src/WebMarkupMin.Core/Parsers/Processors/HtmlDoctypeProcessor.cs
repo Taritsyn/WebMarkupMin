@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 using WebMarkupMin.Core.Resources;
@@ -13,8 +14,6 @@ namespace WebMarkupMin.Core.Parsers.Processors
 	{
 		const string PUBLIC_NAME_PATTERN = @"[a-zA-Z][a-zA-Z0-9\s._:/'""+-]*";
 
-		private static readonly Regex _rootElementRegex = new Regex(@"^" + CommonRegExps.HtmlTagNamePattern,
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
 		private static readonly string[] _publicities = { HtmlPublicity.Public, HtmlPublicity.System };
 		private static readonly Regex _publicIdRegex = new Regex("^" +
 			"(?:" +
@@ -183,21 +182,10 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
+		[MethodImpl((MethodImplOptions)256 /* AggressiveInlining */)]
 		private static bool ProcessRootElement(this InnerMarkupParsingContext context, out string rootElement)
 		{
-			bool isProcessed = false;
-			string content = context.SourceCode;
-			rootElement = string.Empty;
-
-			Match rootElementMatch = _rootElementRegex.Match(content, context.Position,
-				context.RemainderLength);
-			if (rootElementMatch.Success)
-			{
-				rootElement = rootElementMatch.Value;
-
-				context.IncreasePosition(rootElementMatch.Length);
-				isProcessed = true;
-			}
+			bool isProcessed = HtmlProcessingHelpers.ProcessTagName(context, out rootElement);
 
 			return isProcessed;
 		}

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 using WebMarkupMin.Core.Resources;
 using WebMarkupMin.Core.Utilities;
@@ -7,9 +8,9 @@ using WebMarkupMin.Core.Utilities;
 namespace WebMarkupMin.Core.Parsers.Processors
 {
 	/// <summary>
-	/// HTML tag processor
+	/// HTML start tag processor
 	/// </summary>
-	internal static class HtmlTagProcessor
+	internal static class HtmlStartTagProcessor
 	{
 		/// <summary>
 		/// Process a start tag
@@ -19,7 +20,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 		/// <param name="tag">Tag</param>
 		/// <param name="tagLength">Length of the tag</param>
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
-		public static bool ProcessStartTag(InnerMarkupParsingContext context, List<HtmlAttribute> tempAttributes,
+		public static bool Process(InnerMarkupParsingContext context, List<HtmlAttribute> tempAttributes,
 			out HtmlTag tag, out int tagLength)
 		{
 			bool isProcessed = false;
@@ -28,20 +29,20 @@ namespace WebMarkupMin.Core.Parsers.Processors
 
 			context.SaveState();
 
-			if (context.ProcessStartTagBeginPart() && context.ProcessTagName(out string tagName))
+			if (context.ProcessTagBeginPart() && context.ProcessTagName(out string tagName))
 			{
 				bool isEmptyTag;
 				List<HtmlAttribute> attributes = null;
 
 				context.ProcessWhitespace();
-				isProcessed = context.ProcessStartTagEndPart(out isEmptyTag);
+				isProcessed = context.ProcessTagEndPart(out isEmptyTag);
 
 				if (!isProcessed)
 				{
 					attributes = context.ProcessAttributes(tempAttributes);
 
 					context.ProcessWhitespace();
-					isProcessed = context.ProcessStartTagEndPart(out isEmptyTag);
+					isProcessed = context.ProcessTagEndPart(out isEmptyTag);
 				}
 
 				if (isProcessed)
@@ -79,38 +80,17 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
-		private static bool ProcessStartTagBeginPart(this InnerMarkupParsingContext context)
+		private static bool ProcessTagBeginPart(this InnerMarkupParsingContext context)
 		{
 			bool isProcessed = context.ProcessChar('<');
 
 			return isProcessed;
 		}
 
+		[MethodImpl((MethodImplOptions)256 /* AggressiveInlining */)]
 		private static bool ProcessTagName(this InnerMarkupParsingContext context, out string tagName)
 		{
-			bool isProcessed = false;
-			string content = context.SourceCode;
-			int currentPosition = context.Position;
-			tagName = string.Empty;
-			int tagNameLength = 0;
-
-			char firstChar = context.PeekCurrentChar();
-			if (firstChar.IsAlpha())
-			{
-				tagNameLength++;
-
-				char nextChar = context.PeekNextChar();
-				while (nextChar.IsAlphaNumeric() || nextChar == '-' || nextChar == '_' || nextChar == ':')
-				{
-					tagNameLength++;
-					nextChar = context.PeekNextChar();
-				}
-
-				tagName = content.Substring(currentPosition, tagNameLength);
-
-				context.IncreasePosition(tagNameLength);
-				isProcessed = true;
-			}
+			bool isProcessed = HtmlProcessingHelpers.ProcessTagName(context, out tagName);
 
 			return isProcessed;
 		}
@@ -275,7 +255,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
-		private static bool ProcessStartTagEndPart(this InnerMarkupParsingContext context, out bool isEmptyTag)
+		private static bool ProcessTagEndPart(this InnerMarkupParsingContext context, out bool isEmptyTag)
 		{
 			bool isProcessed = false;
 			int endPartLength = 0;
@@ -296,70 +276,6 @@ namespace WebMarkupMin.Core.Parsers.Processors
 
 				isProcessed = true;
 			}
-
-			return isProcessed;
-		}
-
-		/// <summary>
-		/// Process a end tag
-		/// </summary>
-		/// <param name="context">Inner markup parsing context</param>
-		/// <param name="tag">Tag</param>
-		/// <param name="tagLength">Length of the tag</param>
-		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
-		public static bool ProcessEndTag(this InnerMarkupParsingContext context, out HtmlTag tag, out int tagLength)
-		{
-			bool isProcessed = false;
-			tag = null;
-			tagLength = 0;
-
-			context.SaveState();
-
-			if (context.ProcessEndTagBeginPart() && context.ProcessTagName(out string tagName))
-			{
-				context.ProcessWhitespace();
-				isProcessed = context.ProcessEndTagEndPart();
-
-				if (isProcessed)
-				{
-					string tagNameInLowercase = tagName;
-					if (Utils.ContainsUppercaseChars(tagName))
-					{
-						tagNameInLowercase = tagName.ToLowerInvariant();
-					}
-					tag = new HtmlTag(tagName, tagNameInLowercase, HtmlTagFlags.None);
-
-					context.RestoreSavedState(out tagLength);
-				}
-				else
-				{
-					throw new MarkupParsingException(
-						string.Format(Strings.ErrorMessage_InvalidCharactersInEndTag, tagName),
-						context.NodeCoordinates, context.GetSourceFragment());
-				}
-			}
-
-			return isProcessed;
-		}
-
-		private static bool ProcessEndTagBeginPart(this InnerMarkupParsingContext context)
-		{
-			bool isProcessed = false;
-
-			if (context.PeekCurrentChar() == '<' && context.PeekNextChar() == '/')
-			{
-				const int beginPartLength = 2;
-				context.IncreasePosition(beginPartLength);
-
-				isProcessed = true;
-			}
-
-			return isProcessed;
-		}
-
-		private static bool ProcessEndTagEndPart(this InnerMarkupParsingContext context)
-		{
-			bool isProcessed = context.ProcessChar('>');
 
 			return isProcessed;
 		}
