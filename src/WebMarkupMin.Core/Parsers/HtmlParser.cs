@@ -157,13 +157,13 @@ namespace WebMarkupMin.Core.Parsers
 						{
 							switch (_innerContext.PeekNextChar())
 							{
-								case char c when c.IsAlphaNumeric():
+								case char c when c.IsAlpha():
 									// Start tag
 									isProcessed = ProcessStartTag();
 									break;
 
 								case '/':
-									if (_innerContext.PeekNextChar().IsAlphaNumeric())
+									if (_innerContext.PeekNextChar().IsAlpha())
 									{
 										// End tag
 										isProcessed = ProcessEndTag();
@@ -778,6 +778,13 @@ namespace WebMarkupMin.Core.Parsers
 			for (int attributeIndex = 0; attributeIndex < attributeCount; attributeIndex++)
 			{
 				HtmlAttribute attribute = attributes[attributeIndex];
+
+				string attributeValue = attribute.Value;
+				if (!string.IsNullOrWhiteSpace(attributeValue))
+				{
+					attribute.Value = HtmlAttributeValueHelpers.Decode(attributeValue);
+				}
+
 				attribute.Type = _attributeTypeDeterminer.GetAttributeType(tagNameInLowercase, tagFlags,
 					attribute.NameInLowercase, attributes);
 			}

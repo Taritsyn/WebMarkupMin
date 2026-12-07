@@ -1,8 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 
-using WebMarkupMin.Core.Helpers;
 using WebMarkupMin.Core.Resources;
 using WebMarkupMin.Core.Utilities;
 
@@ -13,25 +11,6 @@ namespace WebMarkupMin.Core.Parsers.Processors
 	/// </summary>
 	internal sealed class HtmlTagProcessor : MarkupProcessorBase
 	{
-		private static readonly Regex _startTagBeginPartRegex = new Regex(@"^<(?<tagName>" + CommonRegExps.HtmlTagNamePattern + ")",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _startTagEndPartRegex = new Regex(@"^\s*(?<emptyTagSlash>/)?>",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _endTagRegex = new Regex(@"^<\/(?<tagName>" + CommonRegExps.HtmlTagNamePattern + @")\s*>",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _attributeRegex =
-			new Regex(@"^\s*(?<name>" + CommonRegExps.HtmlAttributeNamePattern + @")" +
-				"(?:" +
-					@"\s*(?<equalSign>=)\s*" +
-					"(?:" +
-						@"(?:""(?<value>[^""]*)"")" +
-						@"|(?:'(?<value>[^']*)')" +
-						@"|(?<value>[^\s""'`=<>]+)" +
-					")?" +
-				")?",
-				TargetFrameworkShortcuts.PerformanceRegexOptions)
-				;
-
 		/// <summary>
 		/// Temporary list of attributes
 		/// </summary>
@@ -56,27 +35,35 @@ namespace WebMarkupMin.Core.Parsers.Processors
 		public bool ProcessStartTag(out HtmlTag tag, out int tagLength)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
 			tag = null;
 			tagLength = 0;
 
 			_innerContext.SaveState();
 
-			if (ProcessStartTagBeginPart(out string tagName, out string tagNameInLowercase))
+			if (ProcessStartTagBeginPart() && ProcessTagName(out string tagName))
 			{
 				bool isEmptyTag;
 				List<HtmlAttribute> attributes = null;
 
+				ProcessWhitespace();
 				isProcessed = ProcessStartTagEndPart(out isEmptyTag);
+
 				if (!isProcessed)
 				{
 					attributes = ProcessAttributes();
+
+					ProcessWhitespace();
 					isProcessed = ProcessStartTagEndPart(out isEmptyTag);
 				}
 
 				if (isProcessed)
 				{
 					attributes = attributes ?? [];
+					string tagNameInLowercase = tagName;
+					if (Utils.ContainsUppercaseChars(tagName))
+					{
+						tagNameInLowercase = tagName.ToLowerInvariant();
+					}
 					HtmlTagFlags tagFlags = isEmptyTag ? HtmlTagFlags.Empty : HtmlTagFlags.None;
 					tag = new HtmlTag(tagName, tagNameInLowercase, attributes, tagFlags);
 
@@ -84,6 +71,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 				}
 				else
 				{
+					string content = _innerContext.SourceCode;
 					int currentPosition = _innerContext.Position;
 					int invalidCharPosition = SourceCodeNavigator.FindNextNonWhitespaceChar(content,
 						currentPosition, _innerContext.RemainderLength);
@@ -103,25 +91,36 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
-		private bool ProcessStartTagBeginPart(out string tagName, out string tagNameInLowercase)
+		private bool ProcessStartTagBeginPart()
+		{
+			bool isProcessed = ProcessChar('<');
+
+			return isProcessed;
+		}
+
+		private bool ProcessTagName(out string tagName)
 		{
 			bool isProcessed = false;
 			string content = _innerContext.SourceCode;
+			int currentPosition = _innerContext.Position;
 			tagName = string.Empty;
-			tagNameInLowercase = string.Empty;
+			int tagNameLength = 0;
 
-			Match startTagBeginPartMatch = _startTagBeginPartRegex.Match(content, _innerContext.Position,
-				_innerContext.RemainderLength);
-			if (startTagBeginPartMatch.Success)
+			char firstChar = _innerContext.PeekCurrentChar();
+			if (firstChar.IsAlpha())
 			{
-				tagName = startTagBeginPartMatch.Groups["tagName"].Value;
-				tagNameInLowercase = tagName;
-				if (Utils.ContainsUppercaseChars(tagName))
+				tagNameLength++;
+
+				char nextChar = _innerContext.PeekNextChar();
+				while (nextChar.IsAlphaNumeric() || nextChar == '-' || nextChar == '_' || nextChar == ':')
 				{
-					tagNameInLowercase = tagName.ToLowerInvariant();
+					tagNameLength++;
+					nextChar = _innerContext.PeekNextChar();
 				}
 
-				_innerContext.IncreasePosition(startTagBeginPartMatch.Length);
+				tagName = content.Substring(currentPosition, tagNameLength);
+
+				_innerContext.IncreasePosition(tagNameLength);
 				isProcessed = true;
 			}
 
@@ -130,104 +129,21 @@ namespace WebMarkupMin.Core.Parsers.Processors
 
 		private List<HtmlAttribute> ProcessAttributes()
 		{
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
-			SourceCodeNodeCoordinates currentCoordinates = _innerContext.NodeCoordinates;
-
-			Match match = _attributeRegex.Match(content, currentPosition, _innerContext.RemainderLength);
-
-			while (match.Success)
+			while (true)
 			{
+				ProcessWhitespace();
+
+				if (!ProcessAttribute(out HtmlAttribute attribute))
+				{
+					break;
+				}
+
 				if (_tempAttributes is null)
 				{
 					_tempAttributes = new List<HtmlAttribute>();
 				}
 
-				GroupCollection groups = match.Groups;
-				Group nameGroup = groups["name"];
-				Group equalSignGroup = groups["equalSign"];
-				Group valueGroup = groups["value"];
-
-				string name = nameGroup.Value;
-				string nameInLowercase = name;
-				if (Utils.ContainsUppercaseChars(name))
-				{
-					nameInLowercase = name.ToLowerInvariant();
-				}
-				string value = null;
-				char quoteChar = '\0';
-
-				if (equalSignGroup.Success)
-				{
-					if (valueGroup.Success)
-					{
-						value = valueGroup.Value;
-						if (!string.IsNullOrWhiteSpace(value))
-						{
-							value = HtmlAttributeValueHelpers.Decode(value);
-						}
-
-						char charBeforeValue;
-						if (content.TryGetChar(valueGroup.Index - 1, out charBeforeValue))
-						{
-							quoteChar = charBeforeValue == '"' || charBeforeValue == '\'' ?
-								charBeforeValue : '\0';
-						}
-					}
-					else
-					{
-						value = string.Empty;
-					}
-				}
-
-				var nameCoordinates = SourceCodeNodeCoordinates.Empty;
-				int namePosition = -1;
-				if (nameGroup.Success)
-				{
-					namePosition = nameGroup.Index;
-				}
-
-				if (namePosition != -1)
-				{
-					int lineCount;
-					int charRemainderCount;
-
-					SourceCodeNavigator.CalculateLineCount(content, currentPosition,
-						namePosition - currentPosition, out lineCount, out charRemainderCount);
-					nameCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
-						currentCoordinates, lineCount, charRemainderCount);
-
-					currentPosition = namePosition;
-					currentCoordinates = nameCoordinates;
-				}
-
-				var valueCoordinates = SourceCodeNodeCoordinates.Empty;
-				int valuePosition = -1;
-				if (valueGroup.Success)
-				{
-					valuePosition = valueGroup.Index;
-				}
-
-				if (valuePosition != -1)
-				{
-					int lineCount;
-					int charRemainderCount;
-
-					SourceCodeNavigator.CalculateLineCount(content, currentPosition,
-						valuePosition - currentPosition, out lineCount, out charRemainderCount);
-					valueCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
-						currentCoordinates, lineCount, charRemainderCount);
-
-					currentPosition = valuePosition;
-					currentCoordinates = valueCoordinates;
-				}
-
-				var attribute = new HtmlAttribute(name, nameInLowercase, value, quoteChar,
-					HtmlAttributeType.Unknown, nameCoordinates, valueCoordinates);
 				_tempAttributes.Add(attribute);
-
-				_innerContext.IncreasePosition(match.Length);
-				match = _attributeRegex.Match(content, _innerContext.Position, _innerContext.RemainderLength);
 			}
 
 			int attributeCount = _tempAttributes is not null ? _tempAttributes.Count : 0;
@@ -238,19 +154,162 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return attributes;
 		}
 
-		private bool ProcessStartTagEndPart(out bool isEmptyTag)
+		private bool ProcessAttribute(out HtmlAttribute attribute)
 		{
 			bool isProcessed = false;
 			string content = _innerContext.SourceCode;
+			SourceCodeNodeCoordinates currentCoordinates = _innerContext.NodeCoordinates;
+			attribute = null;
+
+			var nameCoordinates = SourceCodeNodeCoordinates.Empty;
+			var valueCoordinates = SourceCodeNodeCoordinates.Empty;
+
+			if (ProcessAttributeName(out string name))
+			{
+				nameCoordinates = currentCoordinates;
+
+				string nameInLowercase = name;
+				if (Utils.ContainsUppercaseChars(name))
+				{
+					nameInLowercase = name.ToLowerInvariant();
+				}
+				string value = null;
+				char quoteChar = '\0';
+
+				if (ProcessAttributeEqualSign())
+				{
+					currentCoordinates = _innerContext.NodeCoordinates;
+
+					isProcessed = ProcessAttributeValue(out value, out quoteChar);
+					if (isProcessed)
+					{
+						valueCoordinates = currentCoordinates;
+						if (quoteChar != '\0')
+						{
+							valueCoordinates = new SourceCodeNodeCoordinates(valueCoordinates.LineNumber,
+								valueCoordinates.ColumnNumber + 1);
+						}
+					}
+				}
+				else
+				{
+					isProcessed = true;
+				}
+
+				if (isProcessed)
+				{
+					attribute = new HtmlAttribute(name, nameInLowercase, value, quoteChar,
+						HtmlAttributeType.Unknown, nameCoordinates, valueCoordinates);
+				}
+			}
+
+			return isProcessed;
+		}
+
+		private bool ProcessAttributeName(out string attributeName)
+		{
+			bool isProcessed = false;
+			string content = _innerContext.SourceCode;
+			int currentPosition = _innerContext.Position;
+			attributeName = string.Empty;
+			int attributeNameLength = 0;
+
+			char currentChar = _innerContext.PeekCurrentChar();
+
+			while (currentChar != '"' && currentChar != '\''
+				&& currentChar != '<' && currentChar != '>'
+				&& currentChar != '/' && currentChar != '='
+				&& !char.IsWhiteSpace(currentChar))
+			{
+				attributeNameLength++;
+				currentChar = _innerContext.PeekNextChar();
+			}
+
+			if (attributeNameLength > 0)
+			{
+				attributeName = content.Substring(currentPosition, attributeNameLength);
+
+				_innerContext.IncreasePosition(attributeNameLength);
+				isProcessed = true;
+			}
+
+			return isProcessed;
+		}
+
+		private bool ProcessAttributeEqualSign()
+		{
+			ProcessWhitespace();
+			bool isProcessed = ProcessChar('=');
+			ProcessWhitespace();
+
+			return isProcessed;
+		}
+
+		private bool ProcessAttributeValue(out string attributeValue, out char quoteChar)
+		{
+			bool isProcessed = false;
+
+			attributeValue = string.Empty;
+			quoteChar = '\0';
+
+			isProcessed = ProcessQuotedString(out attributeValue, out quoteChar);
+			if (!isProcessed)
+			{
+				isProcessed = ProcessUnquotedAttributeValue(out attributeValue);
+			}
+
+			return isProcessed;
+		}
+
+		private bool ProcessUnquotedAttributeValue(out string attributeValue)
+		{
+			bool isProcessed = false;
+			string content = _innerContext.SourceCode;
+			int currentPosition = _innerContext.Position;
+			attributeValue = string.Empty;
+			int attributeValueLength = 0;
+
+			char currentChar = _innerContext.PeekCurrentChar();
+
+			while (currentChar != '"' && currentChar != '\''
+				&& currentChar != '`' && currentChar != '='
+				&& currentChar != '<' && currentChar != '>'
+				&& !char.IsWhiteSpace(currentChar))
+			{
+				attributeValueLength++;
+				currentChar = _innerContext.PeekNextChar();
+			}
+
+			if (attributeValueLength > 0)
+			{
+				attributeValue = content.Substring(currentPosition, attributeValueLength);
+				_innerContext.IncreasePosition(attributeValueLength);
+			}
+
+			isProcessed = true;
+
+			return isProcessed;
+		}
+
+		private bool ProcessStartTagEndPart(out bool isEmptyTag)
+		{
+			bool isProcessed = false;
+			int endPartLength = 0;
 			isEmptyTag = false;
 
-			Match startTagEndPartMatch = _startTagEndPartRegex.Match(content, _innerContext.Position,
-				_innerContext.RemainderLength);
-			if (startTagEndPartMatch.Success)
+			char firstChar = _innerContext.PeekCurrentChar();
+			if (firstChar == '/')
 			{
-				isEmptyTag = startTagEndPartMatch.Groups["emptyTagSlash"].Success;
+				endPartLength++;
+				isEmptyTag = true;
+			}
 
-				_innerContext.IncreasePosition(startTagEndPartMatch.Length);
+			char secondChar = isEmptyTag ? _innerContext.PeekNextChar() : _innerContext.PeekCurrentChar();
+			if (secondChar == '>')
+			{
+				endPartLength++;
+				_innerContext.IncreasePosition(endPartLength);
+
 				isProcessed = true;
 			}
 
@@ -266,24 +325,56 @@ namespace WebMarkupMin.Core.Parsers.Processors
 		public bool ProcessEndTag(out HtmlTag tag, out int tagLength)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
 			tag = null;
 			tagLength = 0;
 
-			Match match = _endTagRegex.Match(content, _innerContext.Position, _innerContext.RemainderLength);
-			if (match.Success)
-			{
-				string tagName = match.Groups["tagName"].Value;
-				string tagNameInLowercase = tagName;
-				if (Utils.ContainsUppercaseChars(tagName))
-				{
-					tagNameInLowercase = tagName.ToLowerInvariant();
-				}
+			_innerContext.SaveState();
 
-				tag = new HtmlTag(tagName, tagNameInLowercase, HtmlTagFlags.None);
-				tagLength = match.Length;
+			if (ProcessEndTagBeginPart() && ProcessTagName(out string tagName))
+			{
+				ProcessWhitespace();
+				isProcessed = ProcessEndTagEndPart();
+
+				if (isProcessed)
+				{
+					string tagNameInLowercase = tagName;
+					if (Utils.ContainsUppercaseChars(tagName))
+					{
+						tagNameInLowercase = tagName.ToLowerInvariant();
+					}
+					tag = new HtmlTag(tagName, tagNameInLowercase, HtmlTagFlags.None);
+
+					_innerContext.RestoreSavedState(out tagLength);
+				}
+				else
+				{
+					throw new MarkupParsingException(
+						string.Format(Strings.ErrorMessage_InvalidCharactersInEndTag, tagName),
+						_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
+				}
+			}
+
+			return isProcessed;
+		}
+
+		private bool ProcessEndTagBeginPart()
+		{
+			bool isProcessed = false;
+
+			if (_innerContext.PeekCurrentChar() == '<' && _innerContext.PeekNextChar() == '/')
+			{
+				const int beginPartLength = 2;
+				_innerContext.IncreasePosition(beginPartLength);
+
 				isProcessed = true;
 			}
+
+			return isProcessed;
+		}
+
+		private bool ProcessEndTagEndPart()
+		{
+			bool isProcessed = ProcessChar('>');
 
 			return isProcessed;
 		}

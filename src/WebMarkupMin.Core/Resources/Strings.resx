@@ -252,4 +252,7 @@
   <data name="ErrorMessage_RestoringInnerMarkupParsingContextStateFailed" xml:space="preserve">
     <value>It is impossible to restore a state of the inner markup parsing context because it was not saved!</value>
   </data>
+  <data name="ErrorMessage_InvalidCharactersInEndTag" xml:space="preserve">
+    <value>In the end tag &lt;{0}&gt; found invalid characters.</value>
+  </data>
 </root>

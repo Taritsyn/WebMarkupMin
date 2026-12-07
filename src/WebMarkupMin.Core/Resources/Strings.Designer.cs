@@ -417,6 +417,14 @@ namespace WebMarkupMin.Core.Resources
 			get { return GetString("ErrorMessage_RestoringInnerMarkupParsingContextStateFailed"); }
 		}
 
+		/// <summary>
+		/// Looks up a localized string similar to "In the end tag &lt;{0}&gt; found invalid characters."
+		/// </summary>
+		public static string ErrorMessage_InvalidCharactersInEndTag
+		{
+			get { return GetString("ErrorMessage_InvalidCharactersInEndTag"); }
+		}
+
 		private static string GetString(string name)
 		{
 			string value = ResourceManager.GetString(name, _resourceCulture);

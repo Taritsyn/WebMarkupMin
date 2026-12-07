@@ -296,13 +296,13 @@ namespace WebMarkupMin.Tests.Html.Common.Parsing
 
 			// Assert
 			Assert.Equal(1, errors.Count);
-			Assert.Equal("During parsing of HTML-code error has occurred.", errors[0].Message);
+			Assert.Equal("In the end tag <table> found invalid characters.", errors[0].Message);
 			Assert.Equal(5, errors[0].LineNumber);
-			Assert.Equal(1, errors[0].ColumnNumber);
+			Assert.Equal(8, errors[0].ColumnNumber);
 			Assert.Equal(
 				"Line 4:     </tr>" + Environment.NewLine +
 				"Line 5: </table." + Environment.NewLine +
-				"--------^",
+				"---------------^",
 				errors[0].SourceFragment
 			);
 		}

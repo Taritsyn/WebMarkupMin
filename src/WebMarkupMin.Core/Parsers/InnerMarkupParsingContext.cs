@@ -129,7 +129,9 @@ namespace WebMarkupMin.Core.Parsers
 		/// <returns>Current character</returns>
 		public char PeekCurrentChar()
 		{
-			int currentCharPosition = _position + _peekedCharOffset;
+			_peekedCharOffset = 0;
+
+			int currentCharPosition = _position;
 			char peekedChar;
 
 			if (currentCharPosition < _sourceCode.Length)

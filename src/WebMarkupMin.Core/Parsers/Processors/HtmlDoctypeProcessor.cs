@@ -11,8 +11,6 @@ namespace WebMarkupMin.Core.Parsers.Processors
 	/// </summary>
 	internal sealed class HtmlDoctypeProcessor : MarkupProcessorBase
 	{
-		const string DOCTYPE_BEGIN_PART = "<!DOCTYPE";
-		const string DOCTYPE_END_PART = ">";
 		const string PUBLIC_NAME_PATTERN = @"[a-zA-Z][a-zA-Z0-9\s._:/'""+-]*";
 
 		private static readonly Regex _rootElementRegex = new Regex(@"^" + CommonRegExps.HtmlTagNamePattern,
@@ -56,7 +54,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 
 			_innerContext.SaveState();
 
-			if (ProcessDoctypeBeginPart(out string instruction))
+			if (ProcessDoctypeBeginPart() && ProcessDoctypeInstruction(out string instruction))
 			{
 				bool spaceBeforeRootElement = ProcessWhitespace();
 				SourceCodeNodeCoordinates rootElementCoordinates = _innerContext.NodeCoordinates;
@@ -164,45 +162,31 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
-		private bool ProcessDoctypeBeginPart(out string instruction)
+		private bool ProcessDoctypeBeginPart()
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
-			instruction = string.Empty;
 
-			int doctypeBeginPartLength = DOCTYPE_BEGIN_PART.Length;
-			int doctypeBeginPartPosition = content.IndexOf(DOCTYPE_BEGIN_PART, currentPosition, doctypeBeginPartLength,
-				StringComparison.OrdinalIgnoreCase);
-
-			if (doctypeBeginPartPosition != -1)
+			if (_innerContext.PeekCurrentChar() == '<' && _innerContext.PeekNextChar() == '!')
 			{
-				const int angleBracketAndExclamationLength = 2;
-				int instructionPosition = currentPosition + angleBracketAndExclamationLength;
-				int instructionLength = doctypeBeginPartLength - angleBracketAndExclamationLength;
-				instruction = content.Substring(instructionPosition, instructionLength);
+				const int beginPartLength = 2;
+				_innerContext.IncreasePosition(beginPartLength);
 
-				_innerContext.IncreasePosition(doctypeBeginPartLength);
 				isProcessed = true;
 			}
 
 			return isProcessed;
 		}
 
+		private bool ProcessDoctypeInstruction(out string instruction)
+		{
+			bool isProcessed = ProcessString("DOCTYPE", false, out instruction);
+
+			return isProcessed;
+		}
+
 		private bool ProcessDoctypeEndPart()
 		{
-			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
-
-			int doctypeEndPartLength = DOCTYPE_END_PART.Length;
-			int doctypeEndPartPosition = content.IndexOf(DOCTYPE_END_PART, currentPosition, doctypeEndPartLength);
-
-			if (doctypeEndPartPosition != -1)
-			{
-				_innerContext.IncreasePosition(doctypeEndPartLength);
-				isProcessed = true;
-			}
+			bool isProcessed = ProcessChar('>');
 
 			return isProcessed;
 		}
@@ -229,23 +213,13 @@ namespace WebMarkupMin.Core.Parsers.Processors
 		private bool ProcessPublicity(out string publicity)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
 			publicity = string.Empty;
 
 			foreach (string publicitySample in _publicities)
 			{
-				int publicityLength = publicitySample.Length;
-				int publicityPosition = content.IndexOf(publicitySample, currentPosition, publicityLength,
-					StringComparison.OrdinalIgnoreCase);
-
-				if (publicityPosition != -1)
+				isProcessed = ProcessString(publicitySample, false, out publicity);
+				if (isProcessed)
 				{
-					publicity = content.Substring(publicityPosition, publicityLength);
-
-					_innerContext.IncreasePosition(publicityLength);
-					isProcessed = true;
-
 					break;
 				}
 			}

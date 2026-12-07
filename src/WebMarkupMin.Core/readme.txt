@@ -46,8 +46,7 @@
    =============
    RELEASE NOTES
    =============
-   Part of the logic for parsing HTML tags has been moved from the `HtmlParser`
-   class to a `HtmlTagProcessor` class.
+   Improved a performance of tag parsing for HTML/XHTML documents.
 
    =============
    DOCUMENTATION
