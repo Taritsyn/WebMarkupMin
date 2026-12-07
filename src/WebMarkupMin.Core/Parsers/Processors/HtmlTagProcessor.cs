@@ -9,51 +9,39 @@ namespace WebMarkupMin.Core.Parsers.Processors
 	/// <summary>
 	/// HTML tag processor
 	/// </summary>
-	internal sealed class HtmlTagProcessor : MarkupProcessorBase
+	internal static class HtmlTagProcessor
 	{
-		/// <summary>
-		/// Temporary list of attributes
-		/// </summary>
-		private List<HtmlAttribute> _tempAttributes;
-
-
-		/// <summary>
-		/// Constructs an instance of the HTML tag processor
-		/// </summary>
-		/// <param name="innerContext">Inner markup parsing context</param>
-		public HtmlTagProcessor(InnerMarkupParsingContext innerContext)
-			: base(innerContext)
-		{ }
-
-
 		/// <summary>
 		/// Process a start tag
 		/// </summary>
+		/// <param name="context">Inner markup parsing context</param>
+		/// <param name="tempAttributes">Temporary list of attributes</param>
 		/// <param name="tag">Tag</param>
 		/// <param name="tagLength">Length of the tag</param>
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
-		public bool ProcessStartTag(out HtmlTag tag, out int tagLength)
+		public static bool ProcessStartTag(InnerMarkupParsingContext context, List<HtmlAttribute> tempAttributes,
+			out HtmlTag tag, out int tagLength)
 		{
 			bool isProcessed = false;
 			tag = null;
 			tagLength = 0;
 
-			_innerContext.SaveState();
+			context.SaveState();
 
-			if (ProcessStartTagBeginPart() && ProcessTagName(out string tagName))
+			if (context.ProcessStartTagBeginPart() && context.ProcessTagName(out string tagName))
 			{
 				bool isEmptyTag;
 				List<HtmlAttribute> attributes = null;
 
-				ProcessWhitespace();
-				isProcessed = ProcessStartTagEndPart(out isEmptyTag);
+				context.ProcessWhitespace();
+				isProcessed = context.ProcessStartTagEndPart(out isEmptyTag);
 
 				if (!isProcessed)
 				{
-					attributes = ProcessAttributes();
+					attributes = context.ProcessAttributes(tempAttributes);
 
-					ProcessWhitespace();
-					isProcessed = ProcessStartTagEndPart(out isEmptyTag);
+					context.ProcessWhitespace();
+					isProcessed = context.ProcessStartTagEndPart(out isEmptyTag);
 				}
 
 				if (isProcessed)
@@ -67,104 +55,98 @@ namespace WebMarkupMin.Core.Parsers.Processors
 					HtmlTagFlags tagFlags = isEmptyTag ? HtmlTagFlags.Empty : HtmlTagFlags.None;
 					tag = new HtmlTag(tagName, tagNameInLowercase, attributes, tagFlags);
 
-					_innerContext.RestoreSavedState(out tagLength);
+					context.RestoreSavedState(out tagLength);
 				}
 				else
 				{
-					string content = _innerContext.SourceCode;
-					int currentPosition = _innerContext.Position;
+					string content = context.SourceCode;
+					int currentPosition = context.Position;
 					int invalidCharPosition = SourceCodeNavigator.FindNextNonWhitespaceChar(content,
-						currentPosition, _innerContext.RemainderLength);
+						currentPosition, context.RemainderLength);
 
 					int invalidCharOffset = invalidCharPosition - currentPosition;
 					if (invalidCharOffset > 0)
 					{
-						_innerContext.IncreasePosition(invalidCharOffset);
+						context.IncreasePosition(invalidCharOffset);
 					}
 
 					throw new MarkupParsingException(
 						string.Format(Strings.ErrorMessage_InvalidCharactersInStartTag, tagName),
-						_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
+						context.NodeCoordinates, context.GetSourceFragment());
 				}
 			}
 
 			return isProcessed;
 		}
 
-		private bool ProcessStartTagBeginPart()
+		private static bool ProcessStartTagBeginPart(this InnerMarkupParsingContext context)
 		{
-			bool isProcessed = ProcessChar('<');
+			bool isProcessed = context.ProcessChar('<');
 
 			return isProcessed;
 		}
 
-		private bool ProcessTagName(out string tagName)
+		private static bool ProcessTagName(this InnerMarkupParsingContext context, out string tagName)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
+			string content = context.SourceCode;
+			int currentPosition = context.Position;
 			tagName = string.Empty;
 			int tagNameLength = 0;
 
-			char firstChar = _innerContext.PeekCurrentChar();
+			char firstChar = context.PeekCurrentChar();
 			if (firstChar.IsAlpha())
 			{
 				tagNameLength++;
 
-				char nextChar = _innerContext.PeekNextChar();
+				char nextChar = context.PeekNextChar();
 				while (nextChar.IsAlphaNumeric() || nextChar == '-' || nextChar == '_' || nextChar == ':')
 				{
 					tagNameLength++;
-					nextChar = _innerContext.PeekNextChar();
+					nextChar = context.PeekNextChar();
 				}
 
 				tagName = content.Substring(currentPosition, tagNameLength);
 
-				_innerContext.IncreasePosition(tagNameLength);
+				context.IncreasePosition(tagNameLength);
 				isProcessed = true;
 			}
 
 			return isProcessed;
 		}
 
-		private List<HtmlAttribute> ProcessAttributes()
+		private static List<HtmlAttribute> ProcessAttributes(this InnerMarkupParsingContext context,
+			List<HtmlAttribute> tempAttributes)
 		{
 			while (true)
 			{
-				ProcessWhitespace();
+				context.ProcessWhitespace();
 
-				if (!ProcessAttribute(out HtmlAttribute attribute))
+				if (!context.ProcessAttribute(out HtmlAttribute attribute))
 				{
 					break;
 				}
 
-				if (_tempAttributes is null)
-				{
-					_tempAttributes = new List<HtmlAttribute>();
-				}
-
-				_tempAttributes.Add(attribute);
+				tempAttributes.Add(attribute);
 			}
 
-			int attributeCount = _tempAttributes is not null ? _tempAttributes.Count : 0;
-			var attributes = attributeCount > 0 ? _tempAttributes.ToList() : [];
-
-			_tempAttributes?.Clear();
+			var attributes = tempAttributes.Count > 0 ? tempAttributes.ToList() : [];
+			tempAttributes.Clear();
 
 			return attributes;
 		}
 
-		private bool ProcessAttribute(out HtmlAttribute attribute)
+		private static bool ProcessAttribute(this InnerMarkupParsingContext context, out HtmlAttribute attribute)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			SourceCodeNodeCoordinates currentCoordinates = _innerContext.NodeCoordinates;
+			string content = context.SourceCode;
+			SourceCodeNodeCoordinates currentCoordinates = context.NodeCoordinates;
 			attribute = null;
 
 			var nameCoordinates = SourceCodeNodeCoordinates.Empty;
 			var valueCoordinates = SourceCodeNodeCoordinates.Empty;
 
-			if (ProcessAttributeName(out string name))
+			if (context.ProcessAttributeName(out string name))
 			{
 				nameCoordinates = currentCoordinates;
 
@@ -176,11 +158,11 @@ namespace WebMarkupMin.Core.Parsers.Processors
 				string value = null;
 				char quoteChar = '\0';
 
-				if (ProcessAttributeEqualSign())
+				if (context.ProcessAttributeEqualSign())
 				{
-					currentCoordinates = _innerContext.NodeCoordinates;
+					currentCoordinates = context.NodeCoordinates;
 
-					isProcessed = ProcessAttributeValue(out value, out quoteChar);
+					isProcessed = context.ProcessAttributeValue(out value, out quoteChar);
 					if (isProcessed)
 					{
 						valueCoordinates = currentCoordinates;
@@ -206,15 +188,15 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
-		private bool ProcessAttributeName(out string attributeName)
+		private static bool ProcessAttributeName(this InnerMarkupParsingContext context, out string attributeName)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
+			string content = context.SourceCode;
+			int currentPosition = context.Position;
 			attributeName = string.Empty;
 			int attributeNameLength = 0;
 
-			char currentChar = _innerContext.PeekCurrentChar();
+			char currentChar = context.PeekCurrentChar();
 
 			while (currentChar != '"' && currentChar != '\''
 				&& currentChar != '<' && currentChar != '>'
@@ -222,54 +204,56 @@ namespace WebMarkupMin.Core.Parsers.Processors
 				&& !char.IsWhiteSpace(currentChar))
 			{
 				attributeNameLength++;
-				currentChar = _innerContext.PeekNextChar();
+				currentChar = context.PeekNextChar();
 			}
 
 			if (attributeNameLength > 0)
 			{
 				attributeName = content.Substring(currentPosition, attributeNameLength);
 
-				_innerContext.IncreasePosition(attributeNameLength);
+				context.IncreasePosition(attributeNameLength);
 				isProcessed = true;
 			}
 
 			return isProcessed;
 		}
 
-		private bool ProcessAttributeEqualSign()
+		private static bool ProcessAttributeEqualSign(this InnerMarkupParsingContext context)
 		{
-			ProcessWhitespace();
-			bool isProcessed = ProcessChar('=');
-			ProcessWhitespace();
+			context.ProcessWhitespace();
+			bool isProcessed = context.ProcessChar('=');
+			context.ProcessWhitespace();
 
 			return isProcessed;
 		}
 
-		private bool ProcessAttributeValue(out string attributeValue, out char quoteChar)
+		private static bool ProcessAttributeValue(this InnerMarkupParsingContext context, out string attributeValue,
+			out char quoteChar)
 		{
 			bool isProcessed = false;
 
 			attributeValue = string.Empty;
 			quoteChar = '\0';
 
-			isProcessed = ProcessQuotedString(out attributeValue, out quoteChar);
+			isProcessed = context.ProcessQuotedString(out attributeValue, out quoteChar);
 			if (!isProcessed)
 			{
-				isProcessed = ProcessUnquotedAttributeValue(out attributeValue);
+				isProcessed = context.ProcessUnquotedAttributeValue(out attributeValue);
 			}
 
 			return isProcessed;
 		}
 
-		private bool ProcessUnquotedAttributeValue(out string attributeValue)
+		private static bool ProcessUnquotedAttributeValue(this InnerMarkupParsingContext context,
+			out string attributeValue)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
+			string content = context.SourceCode;
+			int currentPosition = context.Position;
 			attributeValue = string.Empty;
 			int attributeValueLength = 0;
 
-			char currentChar = _innerContext.PeekCurrentChar();
+			char currentChar = context.PeekCurrentChar();
 
 			while (currentChar != '"' && currentChar != '\''
 				&& currentChar != '`' && currentChar != '='
@@ -277,13 +261,13 @@ namespace WebMarkupMin.Core.Parsers.Processors
 				&& !char.IsWhiteSpace(currentChar))
 			{
 				attributeValueLength++;
-				currentChar = _innerContext.PeekNextChar();
+				currentChar = context.PeekNextChar();
 			}
 
 			if (attributeValueLength > 0)
 			{
 				attributeValue = content.Substring(currentPosition, attributeValueLength);
-				_innerContext.IncreasePosition(attributeValueLength);
+				context.IncreasePosition(attributeValueLength);
 			}
 
 			isProcessed = true;
@@ -291,24 +275,24 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
-		private bool ProcessStartTagEndPart(out bool isEmptyTag)
+		private static bool ProcessStartTagEndPart(this InnerMarkupParsingContext context, out bool isEmptyTag)
 		{
 			bool isProcessed = false;
 			int endPartLength = 0;
 			isEmptyTag = false;
 
-			char firstChar = _innerContext.PeekCurrentChar();
+			char firstChar = context.PeekCurrentChar();
 			if (firstChar == '/')
 			{
 				endPartLength++;
 				isEmptyTag = true;
 			}
 
-			char secondChar = isEmptyTag ? _innerContext.PeekNextChar() : _innerContext.PeekCurrentChar();
+			char secondChar = isEmptyTag ? context.PeekNextChar() : context.PeekCurrentChar();
 			if (secondChar == '>')
 			{
 				endPartLength++;
-				_innerContext.IncreasePosition(endPartLength);
+				context.IncreasePosition(endPartLength);
 
 				isProcessed = true;
 			}
@@ -319,21 +303,22 @@ namespace WebMarkupMin.Core.Parsers.Processors
 		/// <summary>
 		/// Process a end tag
 		/// </summary>
+		/// <param name="context">Inner markup parsing context</param>
 		/// <param name="tag">Tag</param>
 		/// <param name="tagLength">Length of the tag</param>
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
-		public bool ProcessEndTag(out HtmlTag tag, out int tagLength)
+		public static bool ProcessEndTag(this InnerMarkupParsingContext context, out HtmlTag tag, out int tagLength)
 		{
 			bool isProcessed = false;
 			tag = null;
 			tagLength = 0;
 
-			_innerContext.SaveState();
+			context.SaveState();
 
-			if (ProcessEndTagBeginPart() && ProcessTagName(out string tagName))
+			if (context.ProcessEndTagBeginPart() && context.ProcessTagName(out string tagName))
 			{
-				ProcessWhitespace();
-				isProcessed = ProcessEndTagEndPart();
+				context.ProcessWhitespace();
+				isProcessed = context.ProcessEndTagEndPart();
 
 				if (isProcessed)
 				{
@@ -344,27 +329,27 @@ namespace WebMarkupMin.Core.Parsers.Processors
 					}
 					tag = new HtmlTag(tagName, tagNameInLowercase, HtmlTagFlags.None);
 
-					_innerContext.RestoreSavedState(out tagLength);
+					context.RestoreSavedState(out tagLength);
 				}
 				else
 				{
 					throw new MarkupParsingException(
 						string.Format(Strings.ErrorMessage_InvalidCharactersInEndTag, tagName),
-						_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
+						context.NodeCoordinates, context.GetSourceFragment());
 				}
 			}
 
 			return isProcessed;
 		}
 
-		private bool ProcessEndTagBeginPart()
+		private static bool ProcessEndTagBeginPart(this InnerMarkupParsingContext context)
 		{
 			bool isProcessed = false;
 
-			if (_innerContext.PeekCurrentChar() == '<' && _innerContext.PeekNextChar() == '/')
+			if (context.PeekCurrentChar() == '<' && context.PeekNextChar() == '/')
 			{
 				const int beginPartLength = 2;
-				_innerContext.IncreasePosition(beginPartLength);
+				context.IncreasePosition(beginPartLength);
 
 				isProcessed = true;
 			}
@@ -372,26 +357,11 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
-		private bool ProcessEndTagEndPart()
+		private static bool ProcessEndTagEndPart(this InnerMarkupParsingContext context)
 		{
-			bool isProcessed = ProcessChar('>');
+			bool isProcessed = context.ProcessChar('>');
 
 			return isProcessed;
 		}
-
-		#region IDisposable implementation
-
-		public override void Dispose()
-		{
-			base.Dispose();
-
-			if (_tempAttributes is not null)
-			{
-				_tempAttributes.Clear();
-				_tempAttributes = null;
-			}
-		}
-
-		#endregion
 	}
 }

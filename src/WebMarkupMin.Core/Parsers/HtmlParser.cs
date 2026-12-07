@@ -79,6 +79,11 @@ namespace WebMarkupMin.Core.Parsers
 			HtmlAttributeTypeDeterminer.Instance;
 
 		/// <summary>
+		/// Temporary list of attributes
+		/// </summary>
+		private readonly List<HtmlAttribute> _tempAttributes = new List<HtmlAttribute>();
+
+		/// <summary>
 		/// Stack of conditional comment types
 		/// </summary>
 		private readonly Stack<HtmlConditionalCommentType> _conditionalCommentTypeStack =
@@ -93,16 +98,6 @@ namespace WebMarkupMin.Core.Parsers
 		/// Flag for whether the XML-based tag is open
 		/// </summary>
 		private bool _xmlTagOpened;
-
-		/// <summary>
-		/// HTML document type processor
-		/// </summary>
-		private HtmlDoctypeProcessor _doctypeProcessor;
-
-		/// <summary>
-		/// HTML tag processor
-		/// </summary>
-		private HtmlTagProcessor _tagProcessor;
 
 		/// <summary>
 		/// Gets a common markup parsing handlers
@@ -137,8 +132,7 @@ namespace WebMarkupMin.Core.Parsers
 
 			_innerContext = new InnerMarkupParsingContext(content);
 			_context = new MarkupParsingContext(_innerContext);
-			_doctypeProcessor = new HtmlDoctypeProcessor(_innerContext);
-			_tagProcessor = new HtmlTagProcessor(_innerContext);
+
 
 			int endPosition = contentLength - 1;
 			int previousPosition = -1;
@@ -287,23 +281,12 @@ namespace WebMarkupMin.Core.Parsers
 			finally
 			{
 				_tagStack.Clear();
+				_tempAttributes.Clear();
 				_conditionalCommentTypeStack.Clear();
 				_nonValidatingConditionalCommentOpened = false;
 				_xmlTagOpened = false;
 				_context = null;
 				_innerContext = null;
-
-				if (_doctypeProcessor is not null)
-				{
-					_doctypeProcessor.Dispose();
-					_doctypeProcessor = null;
-				}
-
-				if (_tagProcessor is not null)
-				{
-					_tagProcessor.Dispose();
-					_tagProcessor = null;
-				}
 			}
 		}
 
@@ -338,7 +321,8 @@ namespace WebMarkupMin.Core.Parsers
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
 		protected override bool ProcessDoctype()
 		{
-			bool isProcessed = _doctypeProcessor.Process(out HtmlDoctype doctype, out int doctypeLength);
+			bool isProcessed = HtmlDoctypeProcessor.Process(_innerContext, out HtmlDoctype doctype,
+				out int doctypeLength);
 			if (isProcessed)
 			{
 				_handlers.Doctype?.Invoke(_context, doctype);
@@ -501,7 +485,8 @@ namespace WebMarkupMin.Core.Parsers
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
 		private bool ProcessStartTag()
 		{
-			bool isProcessed = _tagProcessor.ProcessStartTag(out HtmlTag tag, out int tagLength);
+			bool isProcessed = HtmlTagProcessor.ProcessStartTag(_innerContext, _tempAttributes, out HtmlTag tag,
+				out int tagLength);
 			if (isProcessed)
 			{
 				ParseStartTag(tag);
@@ -517,7 +502,7 @@ namespace WebMarkupMin.Core.Parsers
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
 		private bool ProcessEndTag()
 		{
-			bool isProcessed = _tagProcessor.ProcessEndTag(out HtmlTag tag, out int tagLength);
+			bool isProcessed = HtmlTagProcessor.ProcessEndTag(_innerContext, out HtmlTag tag, out int tagLength);
 			if (isProcessed)
 			{
 				ParseEndTag(tag);

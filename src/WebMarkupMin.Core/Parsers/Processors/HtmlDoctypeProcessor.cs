@@ -9,7 +9,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 	/// <summary>
 	/// HTML document type processor
 	/// </summary>
-	internal sealed class HtmlDoctypeProcessor : MarkupProcessorBase
+	internal static class HtmlDoctypeProcessor
 	{
 		const string PUBLIC_NAME_PATTERN = @"[a-zA-Z][a-zA-Z0-9\s._:/'""+-]*";
 
@@ -31,42 +31,34 @@ namespace WebMarkupMin.Core.Parsers.Processors
 
 
 		/// <summary>
-		/// Constructs an instance of the HTML document type processor
-		/// </summary>
-		/// <param name="innerContext">Inner markup parsing context</param>
-		public HtmlDoctypeProcessor(InnerMarkupParsingContext innerContext)
-			: base(innerContext)
-		{ }
-
-
-		/// <summary>
 		/// Process a document type declaration
 		/// </summary>
+		/// <param name="context">Inner markup parsing context</param>
 		/// <param name="doctype">Document type declaration</param>
 		/// <param name="doctypeLength">Length of the document type declaration</param>
 		/// <returns>Result of processing (<c>true</c> - is processed; <c>false</c> - is not processed)</returns>
-		public bool Process(out HtmlDoctype doctype, out int doctypeLength)
+		public static bool Process(InnerMarkupParsingContext context, out HtmlDoctype doctype, out int doctypeLength)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
+			string content = context.SourceCode;
 			doctype = null;
 			doctypeLength = 0;
 
-			_innerContext.SaveState();
+			context.SaveState();
 
-			if (ProcessDoctypeBeginPart() && ProcessDoctypeInstruction(out string instruction))
+			if (context.ProcessDoctypeBeginPart() && context.ProcessDoctypeInstruction(out string instruction))
 			{
-				bool spaceBeforeRootElement = ProcessWhitespace();
-				SourceCodeNodeCoordinates rootElementCoordinates = _innerContext.NodeCoordinates;
+				bool spaceBeforeRootElement = context.ProcessWhitespace();
+				SourceCodeNodeCoordinates rootElementCoordinates = context.NodeCoordinates;
 
-				if (ProcessRootElement(out string rootElement))
+				if (context.ProcessRootElement(out string rootElement))
 				{
-					ProcessWhitespace();
-					isProcessed = ProcessDoctypeEndPart();
+					context.ProcessWhitespace();
+					isProcessed = context.ProcessDoctypeEndPart();
 					if (isProcessed)
 					{
 						doctype = new HtmlDoctype(instruction, spaceBeforeRootElement, rootElement);
-						_innerContext.RestoreSavedState(out doctypeLength);
+						context.RestoreSavedState(out doctypeLength);
 
 						return isProcessed;
 					}
@@ -84,22 +76,22 @@ namespace WebMarkupMin.Core.Parsers.Processors
 				{
 					throw new MarkupParsingException(
 						Strings.ErrorMessage_DoctypeNotContainRootElement,
-						_innerContext.NodeCoordinates, _innerContext.GetSourceFragment()
+						context.NodeCoordinates, context.GetSourceFragment()
 					);
 				}
 
-				ProcessWhitespace();
-				if (ProcessPublicity(out string publicity))
+				context.ProcessWhitespace();
+				if (context.ProcessPublicity(out string publicity))
 				{
 					HtmlFormalPublicId publicId = null;
 					HtmlSystemId systemId = null;
 
 					if (publicity.IgnoreCaseEquals(HtmlPublicity.Public))
 					{
-						bool spaceBeforePublicId = ProcessWhitespace();
-						SourceCodeNodeCoordinates publicIdCoordinates = _innerContext.NodeCoordinates;
+						bool spaceBeforePublicId = context.ProcessWhitespace();
+						SourceCodeNodeCoordinates publicIdCoordinates = context.NodeCoordinates;
 
-						if (ProcessPublicId(out publicId))
+						if (context.ProcessPublicId(out publicId))
 						{
 							if (!spaceBeforePublicId)
 							{
@@ -114,15 +106,15 @@ namespace WebMarkupMin.Core.Parsers.Processors
 						{
 							throw new MarkupParsingException(
 								Strings.ErrorMessage_FormalPublicIdNotFound,
-								_innerContext.NodeCoordinates, _innerContext.GetSourceFragment()
+								context.NodeCoordinates, context.GetSourceFragment()
 							);
 						}
 					}
 
-					bool spaceBeforeSystemId = ProcessWhitespace();
-					SourceCodeNodeCoordinates systemIdCoordinates = _innerContext.NodeCoordinates;
+					bool spaceBeforeSystemId = context.ProcessWhitespace();
+					SourceCodeNodeCoordinates systemIdCoordinates = context.NodeCoordinates;
 
-					if (ProcessSystemId(out systemId))
+					if (context.ProcessSystemId(out systemId))
 					{
 						if (!spaceBeforeSystemId && publicity.IgnoreCaseEquals(HtmlPublicity.System))
 						{
@@ -137,17 +129,17 @@ namespace WebMarkupMin.Core.Parsers.Processors
 					{
 						throw new MarkupParsingException(
 							Strings.ErrorMessage_SystemIdNotFound,
-							_innerContext.NodeCoordinates, _innerContext.GetSourceFragment()
+							context.NodeCoordinates, context.GetSourceFragment()
 						);
 					}
 
-					ProcessWhitespace();
-					isProcessed = ProcessDoctypeEndPart();
+					context.ProcessWhitespace();
+					isProcessed = context.ProcessDoctypeEndPart();
 					if (isProcessed)
 					{
 						doctype = new HtmlDoctype(instruction, spaceBeforeRootElement, rootElement, publicity,
 							publicId, systemId);
-						_innerContext.RestoreSavedState(out doctypeLength);
+						context.RestoreSavedState(out doctypeLength);
 
 						return isProcessed;
 					}
@@ -155,21 +147,21 @@ namespace WebMarkupMin.Core.Parsers.Processors
 
 				throw new MarkupParsingException(
 					Strings.ErrorMessage_BogusDoctype,
-					_innerContext.NodeCoordinates, _innerContext.GetSourceFragment()
+					context.NodeCoordinates, context.GetSourceFragment()
 				);
 			}
 
 			return isProcessed;
 		}
 
-		private bool ProcessDoctypeBeginPart()
+		private static bool ProcessDoctypeBeginPart(this InnerMarkupParsingContext context)
 		{
 			bool isProcessed = false;
 
-			if (_innerContext.PeekCurrentChar() == '<' && _innerContext.PeekNextChar() == '!')
+			if (context.PeekCurrentChar() == '<' && context.PeekNextChar() == '!')
 			{
 				const int beginPartLength = 2;
-				_innerContext.IncreasePosition(beginPartLength);
+				context.IncreasePosition(beginPartLength);
 
 				isProcessed = true;
 			}
@@ -177,47 +169,47 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
-		private bool ProcessDoctypeInstruction(out string instruction)
+		private static bool ProcessDoctypeInstruction(this InnerMarkupParsingContext context, out string instruction)
 		{
-			bool isProcessed = ProcessString("DOCTYPE", false, out instruction);
+			bool isProcessed = context.ProcessString("DOCTYPE", false, out instruction);
 
 			return isProcessed;
 		}
 
-		private bool ProcessDoctypeEndPart()
+		private static bool ProcessDoctypeEndPart(this InnerMarkupParsingContext context)
 		{
-			bool isProcessed = ProcessChar('>');
+			bool isProcessed = context.ProcessChar('>');
 
 			return isProcessed;
 		}
 
-		private bool ProcessRootElement(out string rootElement)
+		private static bool ProcessRootElement(this InnerMarkupParsingContext context, out string rootElement)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
+			string content = context.SourceCode;
 			rootElement = string.Empty;
 
-			Match rootElementMatch = _rootElementRegex.Match(content, _innerContext.Position,
-				_innerContext.RemainderLength);
+			Match rootElementMatch = _rootElementRegex.Match(content, context.Position,
+				context.RemainderLength);
 			if (rootElementMatch.Success)
 			{
 				rootElement = rootElementMatch.Value;
 
-				_innerContext.IncreasePosition(rootElementMatch.Length);
+				context.IncreasePosition(rootElementMatch.Length);
 				isProcessed = true;
 			}
 
 			return isProcessed;
 		}
 
-		private bool ProcessPublicity(out string publicity)
+		private static bool ProcessPublicity(this InnerMarkupParsingContext context, out string publicity)
 		{
 			bool isProcessed = false;
 			publicity = string.Empty;
 
 			foreach (string publicitySample in _publicities)
 			{
-				isProcessed = ProcessString(publicitySample, false, out publicity);
+				isProcessed = context.ProcessString(publicitySample, false, out publicity);
 				if (isProcessed)
 				{
 					break;
@@ -227,11 +219,11 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			return isProcessed;
 		}
 
-		private bool ProcessPublicId(out HtmlFormalPublicId publicId)
+		private static bool ProcessPublicId(this InnerMarkupParsingContext context, out HtmlFormalPublicId publicId)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
+			string content = context.SourceCode;
+			int currentPosition = context.Position;
 			publicId = null;
 
 			GetQuotePositions(content, currentPosition, out int beginQuoteCharPosition, out int endQuoteCharPosition);
@@ -239,7 +231,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			if (beginQuoteCharPosition != -1)
 			{
 				const int quoteCharLength = 1;
-				_innerContext.IncreasePosition(quoteCharLength);
+				context.IncreasePosition(quoteCharLength);
 
 				if (endQuoteCharPosition != -1)
 				{
@@ -249,7 +241,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 					{
 						throw new MarkupParsingException(
 							Strings.ErrorMessage_EmptyFormalPublicId,
-							_innerContext.NodeCoordinates, _innerContext.GetSourceFragment()
+							context.NodeCoordinates, context.GetSourceFragment()
 						);
 					}
 
@@ -270,8 +262,8 @@ namespace WebMarkupMin.Core.Parsers.Processors
 							version, quoteChar);
 
 						int publicIdRemainderLength = valuePosition + valueLength + quoteCharLength -
-							_innerContext.Position;
-						_innerContext.IncreasePosition(publicIdRemainderLength);
+							context.Position;
+						context.IncreasePosition(publicIdRemainderLength);
 						isProcessed = true;
 
 						return isProcessed;
@@ -280,18 +272,18 @@ namespace WebMarkupMin.Core.Parsers.Processors
 
 				throw new MarkupParsingException(
 					Strings.ErrorMessage_InvalidFormalPublicId,
-					_innerContext.NodeCoordinates, _innerContext.GetSourceFragment()
+					context.NodeCoordinates, context.GetSourceFragment()
 				);
 			}
 
 			return isProcessed;
 		}
 
-		private bool ProcessSystemId(out HtmlSystemId systemId)
+		private static bool ProcessSystemId(this InnerMarkupParsingContext context, out HtmlSystemId systemId)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
+			string content = context.SourceCode;
+			int currentPosition = context.Position;
 			systemId = null;
 
 			GetQuotePositions(content, currentPosition, out int beginQuoteCharPosition, out int endQuoteCharPosition);
@@ -299,7 +291,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			if (beginQuoteCharPosition != -1)
 			{
 				const int quoteCharLength = 1;
-				_innerContext.IncreasePosition(quoteCharLength);
+				context.IncreasePosition(quoteCharLength);
 
 				if (endQuoteCharPosition != -1)
 				{
@@ -309,7 +301,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 					{
 						throw new MarkupParsingException(
 							Strings.ErrorMessage_EmptySystemId,
-							_innerContext.NodeCoordinates, _innerContext.GetSourceFragment()
+							context.NodeCoordinates, context.GetSourceFragment()
 						);
 					}
 
@@ -320,8 +312,8 @@ namespace WebMarkupMin.Core.Parsers.Processors
 						systemId = new HtmlSystemId(url, quoteChar);
 
 						int identifierRemainderLength = valuePosition + valueLength + quoteCharLength -
-							_innerContext.Position;
-						_innerContext.IncreasePosition(identifierRemainderLength);
+							context.Position;
+						context.IncreasePosition(identifierRemainderLength);
 						isProcessed = true;
 
 						return isProcessed;
@@ -330,7 +322,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 
 				throw new MarkupParsingException(
 					Strings.ErrorMessage_InvalidSystemId,
-					_innerContext.NodeCoordinates, _innerContext.GetSourceFragment()
+					context.NodeCoordinates, context.GetSourceFragment()
 				);
 			}
 

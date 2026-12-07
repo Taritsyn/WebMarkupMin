@@ -6,37 +6,24 @@ using WebMarkupMin.Core.Utilities;
 namespace WebMarkupMin.Core.Parsers.Processors
 {
 	/// <summary>
-	/// Markup processor
+	/// Extensions for the inner markup parsing context
 	/// </summary>
-	internal abstract class MarkupProcessorBase : IDisposable
+	internal static class InnerMarkupParsingContextExtensions
 	{
-		protected InnerMarkupParsingContext _innerContext;
-
-
-		/// <summary>
-		/// Constructs an instance of the markup processor
-		/// </summary>
-		/// <param name="innerContext">Inner markup parsing context</param>
-		public MarkupProcessorBase(InnerMarkupParsingContext innerContext)
-		{
-			_innerContext = innerContext;
-		}
-
-
-		protected bool ProcessWhitespace()
+		public static bool ProcessWhitespace(this InnerMarkupParsingContext context)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
+			string content = context.SourceCode;
+			int currentPosition = context.Position;
 
 			int nonWhitespaceCharPosition = content.IndexOfNonWhitespace(currentPosition,
-				_innerContext.RemainderLength);
+				context.RemainderLength);
 			if (nonWhitespaceCharPosition != -1)
 			{
 				int whitespaceLength = nonWhitespaceCharPosition - currentPosition;
 				if (whitespaceLength > 0)
 				{
-					_innerContext.IncreasePosition(whitespaceLength);
+					context.IncreasePosition(whitespaceLength);
 					isProcessed = true;
 				}
 			}
@@ -45,24 +32,25 @@ namespace WebMarkupMin.Core.Parsers.Processors
 		}
 
 		[MethodImpl((MethodImplOptions)256 /* AggressiveInlining */)]
-		protected bool ProcessChar(char character)
+		public static bool ProcessChar(this InnerMarkupParsingContext context, char searchChar)
 		{
 			bool isProcessed = false;
 
-			if (_innerContext.PeekCurrentChar() == character)
+			if (context.PeekCurrentChar() == searchChar)
 			{
-				_innerContext.IncreasePosition(1);
+				context.IncreasePosition(1);
 				isProcessed = true;
 			}
 
 			return isProcessed;
 		}
 
-		protected bool ProcessString(string searchString, bool caseSensitive, out string foundString)
+		public static bool ProcessString(this InnerMarkupParsingContext context, string searchString, bool caseSensitive,
+			out string foundString)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
+			string content = context.SourceCode;
+			int currentPosition = context.Position;
 			StringComparison comparisonType = caseSensitive ?
 				StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 			foundString = string.Empty;
@@ -75,22 +63,23 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			{
 				foundString = content.Substring(searchStringPosition, searchStringLength);
 
-				_innerContext.IncreasePosition(searchStringLength);
+				context.IncreasePosition(searchStringLength);
 				isProcessed = true;
 			}
 
 			return isProcessed;
 		}
 
-		protected bool ProcessQuotedString(out string unquotedString, out char quoteChar)
+		public static bool ProcessQuotedString(this InnerMarkupParsingContext context, out string unquotedString,
+			out char quoteChar)
 		{
 			bool isProcessed = false;
-			string content = _innerContext.SourceCode;
-			int currentPosition = _innerContext.Position;
+			string content = context.SourceCode;
+			int currentPosition = context.Position;
 			unquotedString = string.Empty;
 			quoteChar = '\0';
 
-			char currentChar = _innerContext.PeekCurrentChar();
+			char currentChar = context.PeekCurrentChar();
 			if (currentChar == '"' || currentChar == '\'')
 			{
 				char beginQuoteChar = currentChar;
@@ -112,24 +101,12 @@ namespace WebMarkupMin.Core.Parsers.Processors
 
 					quoteChar = beginQuoteChar;
 
-					_innerContext.IncreasePosition(quotedStringLength);
+					context.IncreasePosition(quotedStringLength);
 					isProcessed = true;
 				}
 			}
 
 			return isProcessed;
 		}
-
-		#region IDisposable implementation
-
-		/// <summary>
-		/// Disposes the HTML document type processor
-		/// </summary>
-		public virtual void Dispose()
-		{
-			_innerContext = null;
-		}
-
-		#endregion
 	}
 }
