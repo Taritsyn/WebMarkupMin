@@ -35,7 +35,7 @@ namespace WebMarkupMin.Core.Helpers
 			{
 				char charValue = value[charIndex];
 
-				if (charValue.IsAlphaNumeric()
+				if (charValue.IsAsciiLetterOrDigit()
 					|| charValue == '-'
 					|| charValue == '_'
 					|| charValue == ':'
@@ -67,7 +67,7 @@ namespace WebMarkupMin.Core.Helpers
 			{
 				char charValue = value[charIndex];
 
-				if (char.IsWhiteSpace(charValue)
+				if (charValue.IsWhiteSpace()
 					|| charValue == '"'
 					|| charValue == '\''
 					|| charValue == '`'

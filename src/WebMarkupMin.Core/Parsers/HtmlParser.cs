@@ -151,13 +151,13 @@ namespace WebMarkupMin.Core.Parsers
 						{
 							switch (_innerContext.PeekNextChar())
 							{
-								case char c when c.IsAlpha():
+								case char c when c.IsHtmlTagNameFirstChar():
 									// Start tag
 									isProcessed = ProcessStartTag();
 									break;
 
 								case '/':
-									if (_innerContext.PeekNextChar().IsAlpha())
+									if (_innerContext.PeekNextChar().IsHtmlTagNameFirstChar())
 									{
 										// End tag
 										isProcessed = ProcessEndTag();

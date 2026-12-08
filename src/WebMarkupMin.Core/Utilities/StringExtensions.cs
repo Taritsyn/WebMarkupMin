@@ -401,7 +401,7 @@ namespace WebMarkupMin.Core.Utilities
 			for (int charIndex = startIndex; charIndex <= endIndex; charIndex++)
 			{
 				char charValue = value[charIndex];
-				if (!char.IsWhiteSpace(charValue))
+				if (!charValue.IsWhiteSpace())
 				{
 					result = charIndex;
 					break;
@@ -523,7 +523,7 @@ namespace WebMarkupMin.Core.Utilities
 			int endIndex = startIndex - count + 1;
 			char charValue = value[charIndex];
 
-			while (charIndex >= endIndex && char.IsWhiteSpace(charValue))
+			while (charIndex >= endIndex && charValue.IsWhiteSpace())
 			{
 				charIndex--;
 				charValue = value[charIndex];
@@ -569,7 +569,7 @@ namespace WebMarkupMin.Core.Utilities
 			int charCount = value.Length;
 			string newLine = null;
 
-			for (charIndex = 0; charIndex < charCount && char.IsWhiteSpace(value[charIndex]); charIndex++)
+			for (charIndex = 0; charIndex < charCount && value[charIndex].IsWhiteSpace(); charIndex++)
 			{
 				if (newLine is null)
 				{
@@ -642,7 +642,7 @@ namespace WebMarkupMin.Core.Utilities
 			int lastCharIndex = charCount - 1;
 			int charIndex = lastCharIndex;
 
-			while (charIndex >= 0 && char.IsWhiteSpace(value[charIndex]))
+			while (charIndex >= 0 && value[charIndex].IsWhiteSpace())
 			{
 				charIndex--;
 			}
@@ -716,10 +716,10 @@ namespace WebMarkupMin.Core.Utilities
 			int leftCharIndex;
 			int rightCharIndex = lastCharIndex;
 
-			for (leftCharIndex = 0; leftCharIndex < charCount && char.IsWhiteSpace(value[leftCharIndex]); leftCharIndex++)
+			for (leftCharIndex = 0; leftCharIndex < charCount && value[leftCharIndex].IsWhiteSpace(); leftCharIndex++)
 			{ }
 
-			while (rightCharIndex >= leftCharIndex && char.IsWhiteSpace(value[rightCharIndex]))
+			while (rightCharIndex >= leftCharIndex && value[rightCharIndex].IsWhiteSpace())
 			{
 				rightCharIndex--;
 			}
@@ -842,7 +842,7 @@ namespace WebMarkupMin.Core.Utilities
 			for (int charIndex = 0; charIndex < charCount; charIndex++)
 			{
 				char charValue = value[charIndex];
-				bool currentWhitespace = char.IsWhiteSpace(charValue);
+				bool currentWhitespace = charValue.IsWhiteSpace();
 
 				if (currentWhitespace)
 				{
@@ -899,7 +899,7 @@ namespace WebMarkupMin.Core.Utilities
 			for (int charIndex = 0; charIndex < charCount; charIndex++)
 			{
 				char charValue = value[charIndex];
-				bool isWhitespaceChar = char.IsWhiteSpace(charValue);
+				bool isWhitespaceChar = charValue.IsWhiteSpace();
 
 				if (isWhitespaceChar)
 				{

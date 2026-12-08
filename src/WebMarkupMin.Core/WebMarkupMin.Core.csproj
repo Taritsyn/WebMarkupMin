@@ -20,7 +20,8 @@
   <PropertyGroup>
     <Description>The Web Markup Minifier (abbreviated WebMarkupMin) is a .NET library that contains a set of markup minifiers. The objective of this project is to improve the performance of web applications by reducing the size of HTML, XHTML and XML code.</Description>
     <PackageTags>$(PackageCommonTags);XML;Performance;Optimization;Compression</PackageTags>
-    <PackageReleaseNotes>Improved a performance of tag parsing for HTML/XHTML documents.</PackageReleaseNotes>
+    <PackageReleaseNotes>1. Improved a performance of tag parsing for HTML/XHTML documents;
+2. Now, tag name in HTML/XHTML document being parsed must start with a ASCII letter (`a–zA–Z`). After the starting letter, tag name can include letters, digits (`0–9`), hyphens (`-`), underscores (`_`), colons (`:`), periods (`.`), and most non-ASCII Unicode characters.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,4 +1,6 @@
-﻿using WebMarkupMin.Core.Utilities;
+﻿using System.Runtime.CompilerServices;
+
+using WebMarkupMin.Core.Utilities;
 
 namespace WebMarkupMin.Core.Parsers.Processors
 {
@@ -13,12 +15,14 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			int tagNameLength = 0;
 
 			char firstChar = context.PeekCurrentChar();
-			if (firstChar.IsAlpha())
+			if (firstChar.IsHtmlTagNameFirstChar())
 			{
 				tagNameLength++;
 
 				char nextChar = context.PeekNextChar();
-				while (nextChar.IsAlphaNumeric() || nextChar == '-' || nextChar == '_' || nextChar == ':')
+				while (nextChar.IsLetterOrDigit()
+					|| nextChar == '-' || nextChar == '_' || nextChar == ':' || nextChar == '.'
+					|| nextChar.IsNumber() || nextChar.IsSurrogate())
 				{
 					tagNameLength++;
 					nextChar = context.PeekNextChar();
@@ -31,6 +35,12 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			}
 
 			return isProcessed;
+		}
+
+		[MethodImpl((MethodImplOptions)256 /* AggressiveInlining */)]
+		public static bool IsHtmlTagNameFirstChar(this char source)
+		{
+			return source.IsAsciiLetter();
 		}
 	}
 }

@@ -181,7 +181,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			while (currentChar != '"' && currentChar != '\''
 				&& currentChar != '<' && currentChar != '>'
 				&& currentChar != '/' && currentChar != '='
-				&& !char.IsWhiteSpace(currentChar))
+				&& !currentChar.IsWhiteSpace())
 			{
 				attributeNameLength++;
 				currentChar = context.PeekNextChar();
@@ -238,7 +238,7 @@ namespace WebMarkupMin.Core.Parsers.Processors
 			while (currentChar != '"' && currentChar != '\''
 				&& currentChar != '`' && currentChar != '='
 				&& currentChar != '<' && currentChar != '>'
-				&& !char.IsWhiteSpace(currentChar))
+				&& !currentChar.IsWhiteSpace())
 			{
 				attributeValueLength++;
 				currentChar = context.PeekNextChar();

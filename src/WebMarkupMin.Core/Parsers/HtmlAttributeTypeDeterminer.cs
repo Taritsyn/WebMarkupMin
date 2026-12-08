@@ -479,7 +479,7 @@ namespace WebMarkupMin.Core.Parsers
 				{
 					char charValue = attributeNameInLowercase[charIndex];
 
-					if (!charValue.IsAlphaLower())
+					if (!charValue.IsAsciiLetterLower())
 					{
 						isEventAttribute = false;
 						break;

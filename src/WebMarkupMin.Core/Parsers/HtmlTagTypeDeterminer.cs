@@ -434,7 +434,7 @@ namespace WebMarkupMin.Core.Parsers
 			bool isHtmlTag = false;
 			int charCount = tagNameInLowercase.Length;
 
-			if (charCount > 0 && tagNameInLowercase[0].IsAlphaLower())
+			if (charCount > 0 && tagNameInLowercase[0].IsAsciiLetterLower())
 			{
 				isHtmlTag = true;
 
@@ -442,7 +442,7 @@ namespace WebMarkupMin.Core.Parsers
 				{
 					char charValue = tagNameInLowercase[charIndex];
 
-					if (!charValue.IsAlphaLower() && !charValue.IsNumeric())
+					if (!charValue.IsAsciiLetterLower() && !charValue.IsAsciiDigit())
 					{
 						isHtmlTag = false;
 						break;

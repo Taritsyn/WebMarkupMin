@@ -288,7 +288,7 @@ namespace WebMarkupMin.Tests.Html.Common.Parsing
 				"	<tr>\n" +
 				"		<td></td>\n" +
 				"	</tr>\n" +
-				"</table."
+				"</table,"
 				;
 
 			// Act
@@ -301,7 +301,7 @@ namespace WebMarkupMin.Tests.Html.Common.Parsing
 			Assert.Equal(8, errors[0].ColumnNumber);
 			Assert.Equal(
 				"Line 4:     </tr>" + Environment.NewLine +
-				"Line 5: </table." + Environment.NewLine +
+				"Line 5: </table," + Environment.NewLine +
 				"---------------^",
 				errors[0].SourceFragment
 			);

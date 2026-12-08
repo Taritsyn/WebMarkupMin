@@ -1826,7 +1826,7 @@ namespace WebMarkupMin.Core
 				{
 					char charValue = attributeNameInLowercase[charIndex];
 
-					if (!charValue.IsAlphaLower())
+					if (!charValue.IsAsciiLetterLower())
 					{
 						isCustomAttribute = true;
 						break;

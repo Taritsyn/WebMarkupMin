@@ -67,7 +67,7 @@ namespace WebMarkupMin.Core.Utilities
 				bool currentSemicolon = charValue == ';';
 				isContainsSemicolon = isContainsSemicolon || currentSemicolon;
 
-				if (currentSemicolon || char.IsWhiteSpace(charValue))
+				if (currentSemicolon || charValue.IsWhiteSpace())
 				{
 					resultLength--;
 				}

@@ -116,7 +116,7 @@ namespace WebMarkupMin.Core.Utilities
 			for (charPosition = startPosition; charPosition <= endPosition; charPosition++)
 			{
 				char charValue = sourceCode[charPosition];
-				if (!char.IsWhiteSpace(charValue))
+				if (!charValue.IsWhiteSpace())
 				{
 					break;
 				}

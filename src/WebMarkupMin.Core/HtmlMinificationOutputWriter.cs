@@ -207,7 +207,7 @@ namespace WebMarkupMin.Core
 				string nonWhitespaceItem = items[nonWhitespaceItemIndex];
 				char lastCharValue = nonWhitespaceItem[nonWhitespaceItem.Length - 1];
 
-				allowCollapsingWhitespaceItems = !char.IsWhiteSpace(lastCharValue);
+				allowCollapsingWhitespaceItems = !lastCharValue.IsWhiteSpace();
 			}
 
 			if (allowCollapsingWhitespaceItems)
