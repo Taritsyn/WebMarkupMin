@@ -1,7 +1,7 @@
 
 
    --------------------------------------------------------------------------------
-           README file for Web Markup Minifier: ASP.NET Core Latest v2.24.2
+           README file for Web Markup Minifier: ASP.NET Core Latest v2.25.0
 
    --------------------------------------------------------------------------------
 

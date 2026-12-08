@@ -1,7 +1,7 @@
 
 
    --------------------------------------------------------------------------------
-             README file for Web Markup Minifier: ASP.NET Common v2.24.2
+             README file for Web Markup Minifier: ASP.NET Common v2.25.0
 
    --------------------------------------------------------------------------------
 

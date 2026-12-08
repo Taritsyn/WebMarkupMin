@@ -1,6 +1,12 @@
 Change log
 ==========
 
+## v2.25.0 - December 8, 2026
+ * Improved a performance of tag parsing for HTML/XHTML documents
+ * Now, tag name in HTML/XHTML document being parsed must start with a ASCII letter (`a–zA–Z`). After the starting letter, tag name can include letters, digits (`0–9`), hyphens (`-`), underscores (`_`), colons (`:`), periods (`.`), and most non-ASCII Unicode characters.
+ * In WebMarkupMin.NUglify added support for the NUglify version 1.24.1
+ * In WebMarkupMin.AspNet.Zstd added support for the ZstdSharp version 0.9.1
+
 ## v2.24.2 - November 22, 2026
  * Fixed a error that occurred when restoring the initial position of the HTML document type declaration
 

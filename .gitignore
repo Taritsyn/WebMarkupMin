@@ -8,6 +8,7 @@ node_modules/
 package-lock.json
 
 # BenchmarkDotNet artifacts
+.bdn/
 BenchmarkDotNet.Artifacts/
 
 ## Ignore Visual Studio temporary files, build results, and

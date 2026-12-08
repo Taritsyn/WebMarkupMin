@@ -1,7 +1,7 @@
 
 
    --------------------------------------------------------------------------------
-                 README file for Web Markup Minifier: NUglify v2.24.1
+                 README file for Web Markup Minifier: NUglify v2.25.0
 
    --------------------------------------------------------------------------------
 
@@ -14,7 +14,7 @@
    WebMarkupMin.NUglify contains 2 minifier-adapters: `NUglifyCssMinifier` (for
    minification of CSS code) and `NUglifyJsMinifier` (for minification of JS code).
    These adapters perform minification using the NUglify
-   (https://github.com/jbest84/NUglify).
+   (https://github.com/jbest84/NUglify) version 1.24.1.
 
    =============
    RELEASE NOTES
