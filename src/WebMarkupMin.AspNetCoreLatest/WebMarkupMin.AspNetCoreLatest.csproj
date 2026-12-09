@@ -19,6 +19,7 @@
   <PropertyGroup>
     <Description>WebMarkupMin.AspNetCoreLatest contains one Middleware for ASP.NET Core 9, 10 and 11 - `WebMarkupMinMiddleware`.</Description>
     <PackageTags>$(PackageCommonTags);ASP.NET;Middleware;XML</PackageTags>
+    <PackageReleaseNotes>Added support for the ASP.NET Core 10.0.16 and 11.0.1.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,11 +33,11 @@
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'net10.0' ">
-    <FrameworkReference Include="Microsoft.AspNetCore.App" Version="10.0.15" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'net11.0' ">
-    <FrameworkReference Include="Microsoft.AspNetCore.App" Version="11.0.0" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" Version="11.0.1" />
   </ItemGroup>
 
   <Target Name="ConvertResxToCs" BeforeTargets="BeforeCompile">
