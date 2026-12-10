@@ -46,11 +46,8 @@
    =============
    RELEASE NOTES
    =============
-   1. Improved a performance of tag parsing for HTML/XHTML documents;
-   2. Now, tag name in HTML/XHTML document being parsed must start with a ASCII
-      letter (`a–zA–Z`). After the starting letter, tag name can include letters,
-      digits (`0–9`), hyphens (`-`), underscores (`_`), colons (`:`),
-      periods (`.`), and most non-ASCII Unicode characters.
+   Part of the logic for parsing HTML end tags that may contain embedded code has
+   been moved from the `HtmlParser` class to a `HtmlEndTagFinder` class.
 
    =============
    DOCUMENTATION

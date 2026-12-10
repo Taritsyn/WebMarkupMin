@@ -2,6 +2,7 @@
 
 using WebMarkupMin.Core.Resources;
 using WebMarkupMin.Core.Utilities;
+using Constants = WebMarkupMin.Core.Parsers.MarkupParsingConstants;
 
 namespace WebMarkupMin.Core.Parsers
 {
@@ -10,16 +11,6 @@ namespace WebMarkupMin.Core.Parsers
 	/// </summary>
 	internal abstract class MarkupParserBase
 	{
-		/// <summary>
-		/// Begin part of the markup comment
-		/// </summary>
-		protected const string COMMENT_BEGIN_PART = "<!--";
-
-		/// <summary>
-		/// End part of the markup comment
-		/// </summary>
-		protected const string COMMENT_END_PART = "-->";
-
 		/// <summary>
 		/// Begin part of the CDATA section
 		/// </summary>
@@ -38,12 +29,14 @@ namespace WebMarkupMin.Core.Parsers
 		/// <summary>
 		/// String representation of the start ignoring comment tag
 		/// </summary>
-		const string START_IGNORING_COMMENT_TAG = COMMENT_BEGIN_PART + IGNORING_COMMENT_TAG_NAME + COMMENT_END_PART;
+		const string START_IGNORING_COMMENT_TAG = Constants.CommentBeginPart + IGNORING_COMMENT_TAG_NAME +
+			Constants.CommentEndPart;
 
 		/// <summary>
 		/// String representation of the end ignoring comment tag
 		/// </summary>
-		const string END_IGNORING_COMMENT_TAG = COMMENT_BEGIN_PART + "/" + IGNORING_COMMENT_TAG_NAME + COMMENT_END_PART;
+		const string END_IGNORING_COMMENT_TAG = Constants.CommentBeginPart + "/" + IGNORING_COMMENT_TAG_NAME +
+			Constants.CommentEndPart;
 
 		/// <summary>
 		/// Inner markup parsing context
@@ -81,35 +74,41 @@ namespace WebMarkupMin.Core.Parsers
 			bool isProcessed = false;
 			string content = _innerContext.SourceCode;
 
-			int commentStartPosition = _innerContext.Position;
-			int commentTextPosition = commentStartPosition + COMMENT_BEGIN_PART.Length;
-			int commentEndPosition = content.IndexOf(COMMENT_END_PART, commentTextPosition, StringComparison.Ordinal);
-
-			if (commentEndPosition == -1)
+			if (content.CustomStartsWith(Constants.CommentBeginPart, _innerContext.Position, StringComparison.Ordinal))
 			{
-				throw new MarkupParsingException(
-					Strings.ErrorMessage_NotClosedComment,
-					_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
-			}
+				int commentStartPosition = _innerContext.Position;
+				int commentTextPosition = commentStartPosition + Constants.CommentBeginPart.Length;
+				int commentEndPosition = content.IndexOf(Constants.CommentEndPart, commentTextPosition,
+					StringComparison.Ordinal);
 
-			int commentTextLength = commentEndPosition - commentTextPosition;
-			string commentText = commentTextLength > 0 ?
-				content.Substring(commentTextPosition, commentTextLength) : string.Empty;
+				if (commentEndPosition == -1)
+				{
+					throw new MarkupParsingException(
+						Strings.ErrorMessage_NotClosedComment,
+						_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
+				}
 
-			switch (commentText)
-			{
-				case IGNORING_COMMENT_TAG_NAME:
-					isProcessed = ProcessStartIgnoringCommentTag();
-					break;
-				case "/" + IGNORING_COMMENT_TAG_NAME:
-					isProcessed = ProcessEndIgnoringCommentTag();
-					break;
-				default:
-					CommonHandlers.Comment?.Invoke(_context, commentText);
+				int commentTextLength = commentEndPosition - commentTextPosition;
+				string commentText = commentTextLength > 0 ?
+					content.Substring(commentTextPosition, commentTextLength) : string.Empty;
 
-					_innerContext.IncreasePosition(commentEndPosition + COMMENT_END_PART.Length - commentStartPosition);
-					isProcessed = true;
-					break;
+				switch (commentText)
+				{
+					case IGNORING_COMMENT_TAG_NAME:
+						isProcessed = ProcessStartIgnoringCommentTag();
+						break;
+					case "/" + IGNORING_COMMENT_TAG_NAME:
+						isProcessed = ProcessEndIgnoringCommentTag();
+						break;
+					default:
+						CommonHandlers.Comment?.Invoke(_context, commentText);
+
+						int commentLength = commentEndPosition - commentStartPosition + Constants.CommentEndPart.Length;
+
+						_innerContext.IncreasePosition(commentLength);
+						isProcessed = true;
+						break;
+				}
 			}
 
 			return isProcessed;
@@ -125,8 +124,8 @@ namespace WebMarkupMin.Core.Parsers
 			int startTagLength = START_IGNORING_COMMENT_TAG.Length;
 			int endTagLength = END_IGNORING_COMMENT_TAG.Length;
 			int startTagPosition = _innerContext.Position;
-			int endTagPosition = content.IndexOf(END_IGNORING_COMMENT_TAG,
-				startTagPosition + startTagLength, StringComparison.Ordinal);
+			int endTagPosition = content.IndexOf(END_IGNORING_COMMENT_TAG, startTagPosition + startTagLength,
+				StringComparison.Ordinal);
 
 			if (endTagPosition != -1)
 			{

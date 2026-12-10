@@ -10,7 +10,6 @@
  */
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -19,6 +18,7 @@ using WebMarkupMin.Core.Helpers;
 using WebMarkupMin.Core.Parsers.Processors;
 using WebMarkupMin.Core.Resources;
 using WebMarkupMin.Core.Utilities;
+using Constants = WebMarkupMin.Core.Parsers.MarkupParsingConstants;
 
 namespace WebMarkupMin.Core.Parsers
 {
@@ -50,12 +50,6 @@ namespace WebMarkupMin.Core.Parsers
 			RegexOptions.IgnoreCase | TargetFrameworkShortcuts.PerformanceRegexOptions);
 
 		#endregion
-
-		/// <summary>
-		/// Cache of the regular expressions for working with end tags, that can contain embedded code
-		/// </summary>
-		private static readonly ConcurrentDictionary<string, Regex> _endTagWithEmbeddedCodeRegexCache =
-			new ConcurrentDictionary<string, Regex>();
 
 		/// <summary>
 		/// HTML parsing handlers
@@ -522,76 +516,99 @@ namespace WebMarkupMin.Core.Parsers
 			if (_tagStack.TryPeek(out stackedTag))
 			{
 				string content = _innerContext.SourceCode;
-				int contentLength = content.Length;
-				int currentPosition = _innerContext.Position;
-				int contentRemainderLength = _innerContext.RemainderLength;
+				int codePosition = _innerContext.Position;
+				string tagName = stackedTag.Name;
+				string tagNameInLowercase = stackedTag.NameInLowercase;
 
-				string stackedTagName = stackedTag.Name;
-				string stackedTagNameInLowercase = stackedTag.NameInLowercase;
-				Regex stackedTagRegex = _endTagWithEmbeddedCodeRegexCache.GetOrAdd(stackedTagNameInLowercase,
-					key => new Regex(@"</" + Regex.Escape(key) + @"\s*>", RegexOptions.IgnoreCase | TargetFrameworkShortcuts.PerformanceRegexOptions));
-
-				bool isSupportMarkup = IsSupportEmbeddedMarkup(stackedTag);
-				int endTagSearchStartPosition = currentPosition;
-				int endTagSearchContentRemainderLength = contentRemainderLength;
-				bool endTagFound = false;
-
-				do
+				bool endTagFound = HtmlEndTagFinder.TryFind(_innerContext, tagNameInLowercase, out int endTagPosition,
+					out int endTagLength);
+				if (endTagFound
+					&& endTagPosition > codePosition // tag with content
+					&& IsSupportEmbeddedMarkup(stackedTag))
 				{
-					Match match = stackedTagRegex.Match(content, endTagSearchStartPosition, endTagSearchContentRemainderLength);
-					if (match.Success)
-					{
-						int endTagPosition = match.Index;
-						endTagFound = true;
-
-						if (isSupportMarkup)
-						{
-							int commentStartPosition = content.IndexOf(COMMENT_BEGIN_PART, endTagSearchStartPosition);
-							if (commentStartPosition != -1)
-							{
-								int commentTextPosition = commentStartPosition + COMMENT_BEGIN_PART.Length;
-								int commentEndPosition = content.IndexOf(COMMENT_END_PART, commentTextPosition, StringComparison.Ordinal);
-								if (commentEndPosition == -1)
-								{
-									_innerContext.IncreasePosition(commentStartPosition - currentPosition);
-
-									throw new MarkupParsingException(
-										Strings.ErrorMessage_NotClosedComment,
-										_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
-								}
-
-								if (endTagPosition >= commentTextPosition && endTagPosition < commentEndPosition)
-								{
-									endTagSearchStartPosition = commentEndPosition + COMMENT_END_PART.Length;
-									endTagSearchContentRemainderLength = contentLength - endTagSearchStartPosition;
-									endTagFound = false;
-
-									continue;
-								}
-							}
-						}
-
-						int endTagLength = match.Length;
-						int codeLength = endTagPosition - currentPosition;
-
-						string code = codeLength > 0 ? content.Substring(currentPosition, codeLength) : string.Empty;
-						int codeAndEndTagLength = codeLength + endTagLength;
-
-						_handlers.EmbeddedCode?.Invoke(_context, code);
-
-						ParseEndTag(stackedTag);
-
-						_innerContext.IncreasePosition(codeAndEndTagLength);
-					}
-					else
-					{
-						throw new MarkupParsingException(
-							string.Format(Strings.ErrorMessage_NotClosedTag, stackedTagName),
-							_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
-					}
+					_innerContext.SaveState();
+					endTagFound = FindEndTagAfterEmbeddedMarkup(tagNameInLowercase, ref endTagPosition, ref endTagLength);
+					_innerContext.RestoreSavedState(out _);
 				}
-				while (!endTagFound);
+
+				if (endTagFound)
+				{
+					int codeLength = endTagPosition - codePosition;
+					string code = codeLength > 0 ? content.Substring(codePosition, codeLength) : string.Empty;
+
+					_handlers.EmbeddedCode?.Invoke(_context, code);
+
+					ParseEndTag(stackedTag);
+
+					int codeAndEndTagLength = codeLength + endTagLength;
+					_innerContext.IncreasePosition(codeAndEndTagLength);
+				}
+				else
+				{
+					throw new MarkupParsingException(
+						string.Format(Strings.ErrorMessage_NotClosedTag, tagName),
+						_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
+				}
 			}
+		}
+
+		private bool FindEndTagAfterEmbeddedMarkup(string tagNameInLowercase, ref int endTagPosition,
+			ref int endTagLength)
+		{
+			bool endTagFound = endTagPosition != -1 && endTagLength > 0;
+			string content = _innerContext.SourceCode;
+			int currentPosition;
+
+			while (true)
+			{
+				currentPosition = _innerContext.Position;
+
+				int commentStartPosition = content.IndexOf(Constants.CommentBeginPart, currentPosition,
+					StringComparison.Ordinal);
+				if (commentStartPosition == -1)
+				{
+					break;
+				}
+
+				int commentTextPosition = commentStartPosition + Constants.CommentBeginPart.Length;
+				int commentEndPosition = content.IndexOf(Constants.CommentEndPart, commentTextPosition,
+					StringComparison.Ordinal);
+				if (commentEndPosition == -1)
+				{
+					_innerContext.IncreasePosition(commentStartPosition - currentPosition);
+
+					throw new MarkupParsingException(
+						Strings.ErrorMessage_NotClosedComment,
+						_innerContext.NodeCoordinates, _innerContext.GetSourceFragment());
+				}
+
+				bool endTagInsideComment = endTagPosition >= commentTextPosition
+					&& endTagPosition < commentEndPosition;
+				if (!endTagInsideComment)
+				{
+					break;
+				}
+				else
+				{
+					int searchStartPosition = commentEndPosition + Constants.CommentEndPart.Length;
+					_innerContext.IncreasePosition(searchStartPosition - currentPosition);
+				}
+
+				endTagFound = HtmlEndTagFinder.TryFind(_innerContext, tagNameInLowercase, out endTagPosition,
+					out endTagLength);
+				if (!endTagFound)
+				{
+					break;
+				}
+			}
+
+			if (endTagFound)
+			{
+				currentPosition = _innerContext.Position;
+				_innerContext.IncreasePosition(endTagPosition - currentPosition + endTagLength);
+			}
+
+			return endTagFound;
 		}
 
 		/// <summary>
