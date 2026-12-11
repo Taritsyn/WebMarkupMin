@@ -520,7 +520,7 @@ namespace WebMarkupMin.Core.Parsers
 				string tagName = stackedTag.Name;
 				string tagNameInLowercase = stackedTag.NameInLowercase;
 
-				bool endTagFound = HtmlEndTagFinder.TryFind(_innerContext, tagNameInLowercase, out int endTagPosition,
+				bool endTagFound = HtmlEndTagFinder.TryFind(_context, tagNameInLowercase, out int endTagPosition,
 					out int endTagLength);
 				if (endTagFound
 					&& endTagPosition > codePosition // tag with content
@@ -594,7 +594,7 @@ namespace WebMarkupMin.Core.Parsers
 					_innerContext.IncreasePosition(searchStartPosition - currentPosition);
 				}
 
-				endTagFound = HtmlEndTagFinder.TryFind(_innerContext, tagNameInLowercase, out endTagPosition,
+				endTagFound = HtmlEndTagFinder.TryFind(_context, tagNameInLowercase, out endTagPosition,
 					out endTagLength);
 				if (!endTagFound)
 				{

@@ -1,17 +1,26 @@
-﻿using Xunit;
+﻿using System;
 
 using WebMarkupMin.Core;
 
+using Xunit;
+
 namespace WebMarkupMin.Tests.Html.Common.Parsing
 {
-	public class ParsingNonTrivialMarkupTests
+	public class ParsingNonTrivialMarkupTests : IDisposable
 	{
+		private HtmlMinifier _minifier;
+
+
+		public ParsingNonTrivialMarkupTests()
+		{
+			_minifier = new HtmlMinifier(new HtmlMinificationSettings(true));
+		}
+
+
 		[Fact]
 		public void ParsingNonTrivialMarkup()
 		{
 			// Arrange
-			var minifier = new HtmlMinifier(new HtmlMinificationSettings(true));
-
 			const string input1 = "<p title=\"&lt;/p>\">Some text...</p>";
 			const string input2 = "<p title=\" &lt;!-- Some comment... --> \">Some text...</p>";
 			const string input3 = "<p title=\" &lt;![CDATA[\tSome data...\t]]> \">Some text...</p>";
@@ -39,39 +48,33 @@ namespace WebMarkupMin.Tests.Html.Common.Parsing
 				"	</div>" +
 				"</aside>"
 				;
-			const string input7 = "<script>alert(\"<!--\")</script>";
-			const string input8 = "<script>alert(\"<!-- Some text -->\")</script>";
-			const string input9 = "<script>alert(\"-->\")</script>";
 
-			const string input10 = "<a href=\"http://www.example.com/weather\"" +
+			const string input7 = "<a href=\"http://www.example.com/weather\"" +
 				"class=\"b-link\"onclick=\"showWeatherWidget()\">Weather</a>";
-			const string targetOutput10 = "<a href=\"http://www.example.com/weather\"" +
+			const string targetOutput7 = "<a href=\"http://www.example.com/weather\"" +
 				" class=\"b-link\" onclick=\"showWeatherWidget()\">Weather</a>";
 
-			const string input11 = "<p>Some text...";
-			const string targetOutput11 = "<p>Some text...</p>";
+			const string input8 = "<p>Some text...";
+			const string targetOutput8 = "<p>Some text...</p>";
 
-			const string input12 = "<div class=></div>";
-			const string targetOutput12 = "<div class=\"\"></div>";
+			const string input9 = "<div class=></div>";
+			const string targetOutput9 = "<div class=\"\"></div>";
 
-			const string input13 = "<div class></div>";
-			const string targetOutput13 = "<div class=\"\"></div>";
+			const string input10 = "<div class></div>";
+			const string targetOutput10 = "<div class=\"\"></div>";
 
-			const string input14 = "<g:plusone size=\"medium\" href=\"http://www.example.com/blog/WebWorkers.aspx\">" +
+			const string input11 = "<g:plusone size=\"medium\" href=\"http://www.example.com/blog/WebWorkers.aspx\">" +
 				"</g:plusone>";
-			const string input15 = "<fb:like-box href=\"https://www.facebook.com/ExampleGroup\"" +
+			const string input12 = "<fb:like-box href=\"https://www.facebook.com/ExampleGroup\"" +
 				" width=\"250\" height=\"168\" show_faces=\"true\" stream=\"false\" header=\"false\"></fb:like-box>";
 
-			const string input16 = "<script type=\"text/javascript\"></script >";
-			const string targetOutput16 = "<script type=\"text/javascript\"></script>";
-
-			const string input17 = "<html>" +
+			const string input13 = "<html>" +
 				"<head>" +
 				"<title>Some title…</title>" +
 				"<body>" +
 				"<p><strong>Welcome!</strong></p>"
 				;
-			const string targetOutput17 = "<html>" +
+			const string targetOutput13 = "<html>" +
 				"<head>" +
 				"<title>Some title…</title>" +
 				"</head>" +
@@ -81,59 +84,55 @@ namespace WebMarkupMin.Tests.Html.Common.Parsing
 				"</html>"
 				;
 
-			const string input18 = "<meta http-equiv=\"X-UA-Compatible\" content=\"chrome=1\">\n" +
+			const string input14 = "<meta http-equiv=\"X-UA-Compatible\" content=\"chrome=1\">\n" +
 				"<link href='http://example.com/rss' rel='alternate' type='application/rss+xml' " +
 				"Вакансии — ФИГАЧИМ='Все вакансии'>\n" +
 				"<title>Вакансии — ФИГАЧИМ</title>"
 				;
-			const string targetOutput18 = "<meta http-equiv=\"X-UA-Compatible\" content=\"chrome=1\">\n" +
+			const string targetOutput14 = "<meta http-equiv=\"X-UA-Compatible\" content=\"chrome=1\">\n" +
 				"<link href='http://example.com/rss' rel='alternate' type='application/rss+xml' " +
 				"вакансии — фигачим='Все вакансии'>\n" +
 				"<title>Вакансии — ФИГАЧИМ</title>"
 				;
 
-			const string input19 = "<a href=\"/?source=upload-main\" class=\"b-link\"[object Object]>" +
+			const string input15 = "<a href=\"/?source=upload-main\" class=\"b-link\"[object Object]>" +
 				"<i class=\"b-ico b-ico-upload\"></i>" +
 				"</a>"
 				;
-			const string targetOutput19 = "<a href=\"/?source=upload-main\" class=\"b-link\" [object object]>" +
+			const string targetOutput15 = "<a href=\"/?source=upload-main\" class=\"b-link\" [object object]>" +
 				"<i class=\"b-ico b-ico-upload\"></i>" +
 				"</a>"
 				;
 
-			const string input20 = "<form action='/s/ref=nb_sb_noss' method='get' role='search'" +
+			const string input16 = "<form action='/s/ref=nb_sb_noss' method='get' role='search'" +
 				" accept-charset='utf-8', class='nav-searchbar-inner'></form>"
 				;
-			const string targetOutput20 = "<form action='/s/ref=nb_sb_noss' method='get' role='search'" +
+			const string targetOutput16 = "<form action='/s/ref=nb_sb_noss' method='get' role='search'" +
 				" accept-charset='utf-8' , class='nav-searchbar-inner'></form>"
 				;
 
-			const string input21 = "<head><td>m<head>l><html><body><h1>h1</h1><p>p</p></body></html>";
-			const string targetOutput21 = "<head><td>m<head>l><html><body><h1>h1</h1>" +
+			const string input17 = "<head><td>m<head>l><html><body><h1>h1</h1><p>p</p></body></html>";
+			const string targetOutput17 = "<head><td>m<head>l><html><body><h1>h1</h1>" +
 				"<p>p</p></body></html></head></td></head>";
 
 			// Act
-			string output1 = minifier.Minify(input1).MinifiedContent;
-			string output2 = minifier.Minify(input2).MinifiedContent;
-			string output3 = minifier.Minify(input3).MinifiedContent;
-			string output4 = minifier.Minify(input4).MinifiedContent;
-			string output5 = minifier.Minify(input5).MinifiedContent;
-			string output6 = minifier.Minify(input6).MinifiedContent;
-			string output7 = minifier.Minify(input7).MinifiedContent;
-			string output8 = minifier.Minify(input8).MinifiedContent;
-			string output9 = minifier.Minify(input9).MinifiedContent;
-			string output10 = minifier.Minify(input10).MinifiedContent;
-			string output11 = minifier.Minify(input11).MinifiedContent;
-			string output12 = minifier.Minify(input12).MinifiedContent;
-			string output13 = minifier.Minify(input13).MinifiedContent;
-			string output14 = minifier.Minify(input14).MinifiedContent;
-			string output15 = minifier.Minify(input15).MinifiedContent;
-			string output16 = minifier.Minify(input16).MinifiedContent;
-			string output17 = minifier.Minify(input17).MinifiedContent;
-			string output18 = minifier.Minify(input18).MinifiedContent;
-			string output19 = minifier.Minify(input19).MinifiedContent;
-			string output20 = minifier.Minify(input20).MinifiedContent;
-			string output21 = minifier.Minify(input21).MinifiedContent;
+			string output1 = _minifier.Minify(input1).MinifiedContent;
+			string output2 = _minifier.Minify(input2).MinifiedContent;
+			string output3 = _minifier.Minify(input3).MinifiedContent;
+			string output4 = _minifier.Minify(input4).MinifiedContent;
+			string output5 = _minifier.Minify(input5).MinifiedContent;
+			string output6 = _minifier.Minify(input6).MinifiedContent;
+			string output7 = _minifier.Minify(input7).MinifiedContent;
+			string output8 = _minifier.Minify(input8).MinifiedContent;
+			string output9 = _minifier.Minify(input9).MinifiedContent;
+			string output10 = _minifier.Minify(input10).MinifiedContent;
+			string output11 = _minifier.Minify(input11).MinifiedContent;
+			string output12 = _minifier.Minify(input12).MinifiedContent;
+			string output13 = _minifier.Minify(input13).MinifiedContent;
+			string output14 = _minifier.Minify(input14).MinifiedContent;
+			string output15 = _minifier.Minify(input15).MinifiedContent;
+			string output16 = _minifier.Minify(input16).MinifiedContent;
+			string output17 = _minifier.Minify(input17).MinifiedContent;
 
 			// Assert
 			Assert.Equal(input1, output1);
@@ -142,29 +141,59 @@ namespace WebMarkupMin.Tests.Html.Common.Parsing
 			Assert.Equal(targetOutput4, output4);
 			Assert.Equal(targetOutput5, output5);
 			Assert.Equal(input6, output6);
-			Assert.Equal(input7, output7);
-			Assert.Equal(input8, output8);
-			Assert.Equal(input9, output9);
+			Assert.Equal(targetOutput7, output7);
+			Assert.Equal(targetOutput8, output8);
+			Assert.Equal(targetOutput9, output9);
 			Assert.Equal(targetOutput10, output10);
-			Assert.Equal(targetOutput11, output11);
-			Assert.Equal(targetOutput12, output12);
+			Assert.Equal(input11, output11);
+			Assert.Equal(input12, output12);
 			Assert.Equal(targetOutput13, output13);
-			Assert.Equal(input14, output14);
-			Assert.Equal(input15, output15);
+			Assert.Equal(targetOutput14, output14);
+			Assert.Equal(targetOutput15, output15);
 			Assert.Equal(targetOutput16, output16);
 			Assert.Equal(targetOutput17, output17);
-			Assert.Equal(targetOutput18, output18);
-			Assert.Equal(targetOutput19, output19);
-			Assert.Equal(targetOutput20, output20);
-			Assert.Equal(targetOutput21, output21);
+		}
+
+		[Fact]
+		public void ParsingNonTrivialScriptTagContent()
+		{
+			// Arrange
+			const string input1 = "<script>alert(\"<!--\")</script>";
+			const string input2 = "<script>alert(\"<!-- Some text -->\")</script>";
+			const string input3 = "<script>alert(\"-->\")</script>";
+			const string input4 = "<script>document.write('<script src=\"somefile.js\"></script' + '>');</script>";
+
+			// Act
+			string output1 = _minifier.Minify(input1).MinifiedContent;
+			string output2 = _minifier.Minify(input2).MinifiedContent;
+			string output3 = _minifier.Minify(input3).MinifiedContent;
+			string output4 = _minifier.Minify(input4).MinifiedContent;
+
+			// Assert
+			Assert.Equal(input1, output1);
+			Assert.Equal(input2, output2);
+			Assert.Equal(input3, output3);
+			Assert.Equal(input4, output4);
+		}
+
+		[Fact]
+		public void ParsingScriptEndTagWithWhitespace()
+		{
+			// Arrange
+			const string input = "<script type=\"text/javascript\"></script >";
+			const string targetOutput = "<script type=\"text/javascript\"></script>";
+
+			// Act
+			string output = _minifier.Minify(input).MinifiedContent;
+
+			// Assert
+			Assert.Equal(targetOutput, output);
 		}
 
 		[Fact]
 		public void ParsingNestedScriptTags()
 		{
 			// Arrange
-			var minifier = new HtmlMinifier(new HtmlMinificationSettings(true));
-
 			const string input = "<script type=\"text/html\"> \n" +
 				"	<!--\n" +
 				"	<script>alert(\"Hello!\");</script>\n" +
@@ -186,10 +215,19 @@ namespace WebMarkupMin.Tests.Html.Common.Parsing
 				;
 
 			// Act
-			string output = minifier.Minify(input).MinifiedContent;
+			string output = _minifier.Minify(input).MinifiedContent;
 
 			// Assert
 			Assert.Equal(input, output);
 		}
+
+		#region IDisposable implementation
+
+		public void Dispose()
+		{
+			_minifier = null;
+		}
+
+		#endregion
 	}
 }
