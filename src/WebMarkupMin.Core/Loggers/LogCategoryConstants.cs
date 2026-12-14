@@ -20,6 +20,8 @@
 		public static readonly string JsMinificationError = "JS_MINIFICATION_ERROR";
 		public static readonly string JsMinificationWarning = "JS_MINIFICATION_WARN";
 
+		public static readonly string JsonMinificationError = "JSON_MINIFICATION_ERROR";
+
 		public static readonly string JsTemplateMinificationError = "JS_TEMPLATE_MINIFICATION_ERROR";
 		public static readonly string JsTemplateMinificationWarning = "JS_TEMPLATE_MINIFICATION_WARN";
 	}

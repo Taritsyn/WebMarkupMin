@@ -40,6 +40,7 @@ using System.Text.RegularExpressions;
 
 using AdvancedStringBuilder;
 
+using WebMarkupMin.Core.Extractors;
 using WebMarkupMin.Core.Helpers;
 using WebMarkupMin.Core.Loggers;
 using WebMarkupMin.Core.Parsers;
@@ -85,55 +86,6 @@ namespace WebMarkupMin.Core
 			TargetFrameworkShortcuts.PerformanceRegexOptions);
 		private static readonly Regex _endingCommaWithSpacesRegex = new Regex(@"\s*,\s*$",
 			TargetFrameworkShortcuts.PerformanceRegexOptions);
-
-		private static readonly Regex _beginHtmlCommentRegex = new Regex(@"^\s*<!--(?:[ \t\v]*\r?\n)?",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _endHtmlCommentRegex = new Regex(@"(?:\r?\n[ \t\v]*)?-->\s*$",
-			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
-
-		private static readonly Regex _beginCdataSectionRegex = new Regex(
-			@"^\s*<!\[CDATA\[(?:[ \t\v]*\r?\n)?",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _endCdataSectionRegex = new Regex(@"(?:\r?\n[ \t\v]*)?\]\]>\s*$",
-			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
-
-		private static readonly Regex _styleBeginCdataSectionRegex = new Regex(
-			@"^\s*/\*\s*<!\[CDATA\[\s*\*/(?:[ \t\v]*\r?\n)?",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _styleEndCdataSectionRegex = new Regex(@"(?:\r?\n[ \t\v]*)?/\*\s*\]\]>\s*\*/\s*$",
-			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
-
-		private static readonly Regex _styleBeginMaxCompatibleCdataSectionRegex = new Regex(
-			@"^\s*<!--\s*/\*\s*--><!\[CDATA\[\s*/\*\s*><!--\s*\*/(?:[ \t\v]*\r?\n)?",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _styleEndMaxCompatibleCdataSectionRegex = new Regex(
-			@"(?:\r?\n[ \t\v]*)?/\*\s*\]\]>\s*\*/\s*-->\s*$",
-			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
-
-		private static readonly Regex _scriptBeginHtmlCommentRegex = new Regex(
-			@"^\s*(?://[ \t\v]*)?<!--[ \t\v\S]*(?:\r?\n)?",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _scriptEndHtmlCommentRegex = new Regex(@"(?:\r?\n)?[ \t\v\S]*-->\s*$",
-			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _scriptEscapedEndHtmlCommentRegex = new Regex(@"(?:\r?\n)?//[ \t\v\S]*?-->\s*$",
-			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
-
-		private static readonly Regex _scriptBeginCdataSectionRegex = new Regex(
-			@"^\s*(?://[ \t\v]*<!\[CDATA\[[ \t\v\S]*\r?\n|/\*\s*<!\[CDATA\[\s*\*/(?:[ \t\v]*\r?\n)?)",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _scriptEndCdataSectionRegex = new Regex(
-			@"(?:\r?\n//[ \t\v\S]*\]\]>|(?:\r?\n[ \t\v]*)?/\*\s*\]\]>\s*\*/)\s*$",
-			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
-
-		private static readonly Regex _scriptBeginMaxCompatibleCdataSectionRegex = new Regex(
-			@"^\s*(?:<!--[ \t\v]*//[ \t\v]*--><!\[CDATA\[[ \t\v]*//[ \t\v]*><!--[ \t\v]*\r?\n" +
-			@"|<!--\s*/\*\s*--><!\[CDATA\[\s*/\*\s*><!--\s*\*/(?:[ \t\v]*\r?\n)?)",
-			TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _scriptEndMaxCompatibleCdataSectionRegex = new Regex(
-			@"(?:\r?\n[ \t\v]*//[ \t\v]*--><!\]\]>" +
-			@"|(?:\r?\n[ \t\v]*)?/\*\s*\]\]>\s*\*/\s*-->)\s*$",
-			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
-
 		private static readonly Regex _relExternalAttributeRegex = new Regex(@"^(?:alternate\s+)?external$",
 			RegexOptions.IgnoreCase | TargetFrameworkShortcuts.PerformanceRegexOptions);
 
@@ -2467,65 +2419,18 @@ namespace WebMarkupMin.Core
 
 			if (isJavaScript || isJson || isVbScript)
 			{
-				bool removeHtmlComments = _settings.RemoveHtmlCommentsFromScriptsAndStyles;
-				bool removeCdataSections = _settings.RemoveCdataSectionsFromScriptsAndStyles
-					&& !_currentTag.Flags.IsSet(HtmlTagFlags.Xml);
-
-				string startPart = string.Empty;
+				string beginPart = string.Empty;
 				string endPart = string.Empty;
 				string newLine = code.GetNewLine() ?? _defaultNewLine;
-				string beforeCodeContent = string.Empty;
+				SourceCodeNodeCoordinates codeCoordinates = SourceCodeNodeCoordinates.Empty;
 
 				if (isJavaScript)
 				{
 					// Processing of JavaScript code
-					if (_beginCdataSectionRegex.IsMatch(content))
+					var jsExtractor = EmbeddedJsCodeExtractor.Instance;
+					if (jsExtractor.TryExtract(content, out var escapingType, out code, out codeCoordinates))
 					{
-						beforeCodeContent = _beginCdataSectionRegex.Match(content).Value;
-						startPart = "<![CDATA[";
-						endPart = "]]>";
-						code = Utils.RemovePrefixAndPostfix(content, _beginCdataSectionRegex, _endCdataSectionRegex);
-					}
-					else if (_scriptBeginCdataSectionRegex.IsMatch(content))
-					{
-						beforeCodeContent = _scriptBeginCdataSectionRegex.Match(content).Value;
-
-						if (!removeCdataSections)
-						{
-							startPart = "//<![CDATA[";
-							endPart = "//]]>";
-						}
-
-						code = Utils.RemovePrefixAndPostfix(content, _scriptBeginCdataSectionRegex,
-							_scriptEndCdataSectionRegex);
-					}
-					else if (_scriptBeginMaxCompatibleCdataSectionRegex.IsMatch(content))
-					{
-						beforeCodeContent = _scriptBeginMaxCompatibleCdataSectionRegex.Match(content).Value;
-
-						if (!removeCdataSections)
-						{
-							startPart = "<!--//--><![CDATA[//><!--";
-							endPart = "//--><!]]>";
-						}
-
-						code = Utils.RemovePrefixAndPostfix(content, _scriptBeginMaxCompatibleCdataSectionRegex,
-							_scriptEndMaxCompatibleCdataSectionRegex);
-					}
-					else if (_scriptBeginHtmlCommentRegex.IsMatch(content))
-					{
-						beforeCodeContent = _scriptBeginHtmlCommentRegex.Match(content).Value;
-						Regex endHtmlCommentRegex = _scriptEscapedEndHtmlCommentRegex.IsMatch(content) ?
-							_scriptEscapedEndHtmlCommentRegex : _scriptEndHtmlCommentRegex;
-
-						if (!removeHtmlComments)
-						{
-							startPart = "<!--";
-							endPart = "//-->";
-						}
-
-						code = Utils.RemovePrefixAndPostfix(content, _scriptBeginHtmlCommentRegex,
-							endHtmlCommentRegex);
+						GetMinifiedEscapingPartsForEmbeddedJsCode(escapingType, out beginPart, out endPart);
 					}
 
 					if (_settings.MinifyEmbeddedJsCode)
@@ -2540,7 +2445,7 @@ namespace WebMarkupMin.Core
 						{
 							string sourceCode = context.SourceCode;
 							var documentCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
-								context.NodeCoordinates, beforeCodeContent);
+								context.NodeCoordinates, codeCoordinates);
 
 							foreach (MinificationErrorInfo error in minificationResult.Errors)
 							{
@@ -2573,29 +2478,10 @@ namespace WebMarkupMin.Core
 				else
 				{
 					// Processing of JSON or VBScript code
-					if (_beginCdataSectionRegex.IsMatch(content))
+					var commonExtractor = CommonEmbeddedCodeExtractor.Instance;
+					if (commonExtractor.TryExtract(content, out var escapingType, out code, out codeCoordinates))
 					{
-						beforeCodeContent = _beginCdataSectionRegex.Match(content).Value;
-
-						if (!removeCdataSections)
-						{
-							startPart = "<![CDATA[";
-							endPart = "]]>";
-						}
-
-						code = Utils.RemovePrefixAndPostfix(content, _beginCdataSectionRegex, _endCdataSectionRegex);
-					}
-					else if (_beginHtmlCommentRegex.IsMatch(content))
-					{
-						beforeCodeContent = _beginHtmlCommentRegex.Match(content).Value;
-
-						if (!removeHtmlComments)
-						{
-							startPart = "<!--";
-							endPart = "-->";
-						}
-
-						code = Utils.RemovePrefixAndPostfix(content, _beginHtmlCommentRegex, _endHtmlCommentRegex);
+						GetMinifiedEscapingPartsForCommonEmbeddedCode(escapingType, out beginPart, out endPart);
 					}
 
 					if (isJson && _settings.MinifyEmbeddedJsonData)
@@ -2612,7 +2498,7 @@ namespace WebMarkupMin.Core
 						{
 							string sourceCode = context.SourceCode;
 							var documentCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
-								context.NodeCoordinates, beforeCodeContent);
+								context.NodeCoordinates, codeCoordinates);
 
 							MinificationErrorInfo error = errors[0];
 							var relativeErrorCoordinates = new SourceCodeNodeCoordinates(error.LineNumber,
@@ -2623,7 +2509,7 @@ namespace WebMarkupMin.Core
 								sourceCode, absoluteErrorCoordinates);
 							string message = error.Message.Trim();
 
-							WriteError(LogCategoryConstants.JsMinificationError, message, _fileContext,
+							WriteError(LogCategoryConstants.JsonMinificationError, message, _fileContext,
 								absoluteErrorCoordinates.LineNumber, absoluteErrorCoordinates.ColumnNumber,
 								sourceFragment);
 						}
@@ -2635,9 +2521,9 @@ namespace WebMarkupMin.Core
 					code = code.Trim(_settings.PreserveNewLines);
 				}
 
-				if (startPart.Length > 0)
+				if (beginPart.Length > 0)
 				{
-					output.Write(startPart);
+					output.Write(beginPart);
 					if (newLine.Length > 0 && !code.StartsWithNewLine())
 					{
 						output.Write(newLine);
@@ -2736,6 +2622,42 @@ namespace WebMarkupMin.Core
 			return _jsContentTypes.Contains(processedContentType);
 		}
 
+		private void GetMinifiedEscapingPartsForEmbeddedJsCode(EmbeddedJsCodeEscapingType escapingType,
+			out string beginPart, out string endPart)
+		{
+			beginPart = string.Empty;
+			endPart = string.Empty;
+			bool removeHtmlComments = _settings.RemoveHtmlCommentsFromScriptsAndStyles;
+			bool removeCdataSections = _settings.RemoveCdataSectionsFromScriptsAndStyles
+				&& CanRemoveCdataSectionsFromScriptsAndStyles();
+
+			if ((escapingType.IsCdataSection() && removeCdataSections)
+				|| (escapingType.IsHtmlComment() && removeHtmlComments))
+			{
+				return;
+			}
+
+			switch (escapingType)
+			{
+				case EmbeddedJsCodeEscapingType.CdataSection:
+					beginPart = "<![CDATA[";
+					endPart = "]]>";
+					break;
+				case EmbeddedJsCodeEscapingType.JsHtmlComment:
+					beginPart = "<!--";
+					endPart = "//-->";
+					break;
+				case EmbeddedJsCodeEscapingType.JsCdataSection:
+					beginPart = "//<![CDATA[";
+					endPart = "//]]>";
+					break;
+				case EmbeddedJsCodeEscapingType.JsMaxCompatibleCdataSection:
+					beginPart = "<!--//--><![CDATA[//><!--";
+					endPart = "//--><!]]>";
+					break;
+			}
+		}
+
 		/// <summary>
 		/// Processes a embedded style content
 		/// </summary>
@@ -2753,62 +2675,14 @@ namespace WebMarkupMin.Core
 
 			if (processedContentType == CSS_CONTENT_TYPE)
 			{
-				bool removeHtmlComments = _settings.RemoveHtmlCommentsFromScriptsAndStyles;
-				bool removeCdataSections = _settings.RemoveCdataSectionsFromScriptsAndStyles
-					&& !_currentTag.Flags.IsSet(HtmlTagFlags.Xml);
-
-				string startPart = string.Empty;
+				string beginPart = string.Empty;
 				string endPart = string.Empty;
-				string beforeCodeContent = string.Empty;
+				SourceCodeNodeCoordinates codeCoordinates = SourceCodeNodeCoordinates.Empty;
 
-				if (_beginCdataSectionRegex.IsMatch(content))
+				var cssExtractor = EmbeddedCssCodeExtractor.Instance;
+				if (cssExtractor.TryExtract(content, out var escapingType, out code, out codeCoordinates))
 				{
-					beforeCodeContent = _beginCdataSectionRegex.Match(content).Value;
-
-					if (!removeCdataSections)
-					{
-						startPart = "<![CDATA[";
-						endPart = "]]>";
-					}
-
-					code = Utils.RemovePrefixAndPostfix(content, _beginCdataSectionRegex, _endCdataSectionRegex);
-				}
-				else if (_styleBeginCdataSectionRegex.IsMatch(content))
-				{
-					beforeCodeContent = _styleBeginCdataSectionRegex.Match(content).Value;
-
-					if (!removeCdataSections)
-					{
-						startPart = "/*<![CDATA[*/";
-						endPart = "/*]]>*/";
-					}
-
-					code = Utils.RemovePrefixAndPostfix(content, _styleBeginCdataSectionRegex, _styleEndCdataSectionRegex);
-				}
-				else if (_styleBeginMaxCompatibleCdataSectionRegex.IsMatch(content))
-				{
-					beforeCodeContent = _styleBeginMaxCompatibleCdataSectionRegex.Match(content).Value;
-
-					if (!removeCdataSections)
-					{
-						startPart = "<!--/*--><![CDATA[/*><!--*/";
-						endPart = "/*]]>*/-->";
-					}
-
-					code = Utils.RemovePrefixAndPostfix(content, _styleBeginMaxCompatibleCdataSectionRegex,
-						_styleEndMaxCompatibleCdataSectionRegex);
-				}
-				else if (_beginHtmlCommentRegex.IsMatch(content))
-				{
-					beforeCodeContent = _beginHtmlCommentRegex.Match(content).Value;
-
-					if (!removeHtmlComments)
-					{
-						startPart = "<!--";
-						endPart = "-->";
-					}
-
-					code = Utils.RemovePrefixAndPostfix(content, _beginHtmlCommentRegex, _endHtmlCommentRegex);
+					GetMinifiedEscapingPartsForEmbeddedCssCode(escapingType, out beginPart, out endPart);
 				}
 
 				if (_settings.MinifyEmbeddedCssCode)
@@ -2823,7 +2697,7 @@ namespace WebMarkupMin.Core
 					{
 						string sourceCode = context.SourceCode;
 						var documentNodeCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
-							context.NodeCoordinates, beforeCodeContent);
+							context.NodeCoordinates, codeCoordinates);
 
 						foreach (MinificationErrorInfo error in minificationResult.Errors)
 						{
@@ -2858,9 +2732,9 @@ namespace WebMarkupMin.Core
 					code = code.Trim(_settings.PreserveNewLines);
 				}
 
-				if (startPart.Length > 0)
+				if (beginPart.Length > 0)
 				{
-					output.Write(startPart);
+					output.Write(beginPart);
 					isNotEmpty = true;
 				}
 				if (code.Length > 0)
@@ -2889,6 +2763,77 @@ namespace WebMarkupMin.Core
 			}
 
 			_currentText = isNotEmpty ? EMBEDDED_CODE_PLACEHOLDER : string.Empty;
+		}
+
+		private void GetMinifiedEscapingPartsForEmbeddedCssCode(EmbeddedCssCodeEscapingType escapingType,
+			out string beginPart, out string endPart)
+		{
+			beginPart = string.Empty;
+			endPart = string.Empty;
+			bool removeHtmlComments = _settings.RemoveHtmlCommentsFromScriptsAndStyles;
+			bool removeCdataSections = _settings.RemoveCdataSectionsFromScriptsAndStyles
+				&& CanRemoveCdataSectionsFromScriptsAndStyles();
+
+			if ((escapingType.IsCdataSection() && removeCdataSections)
+				|| (escapingType.IsHtmlComment() && removeHtmlComments))
+			{
+				return;
+			}
+
+			switch (escapingType)
+			{
+				case EmbeddedCssCodeEscapingType.HtmlComment:
+					beginPart = "<!--";
+					endPart = "-->";
+					break;
+				case EmbeddedCssCodeEscapingType.CdataSection:
+					beginPart = "<![CDATA[";
+					endPart = "]]>";
+					break;
+				case EmbeddedCssCodeEscapingType.CssCdataSection:
+					beginPart = "/*<![CDATA[*/";
+					endPart = "/*]]>*/";
+					break;
+				case EmbeddedCssCodeEscapingType.CssMaxCompatibleCdataSection:
+					beginPart = "<!--/*--><![CDATA[/*><!--*/";
+					endPart = "/*]]>*/-->";
+					break;
+			}
+		}
+
+		private void GetMinifiedEscapingPartsForCommonEmbeddedCode(CommonEmbeddedCodeEscapingType escapingType,
+			out string beginPart, out string endPart)
+		{
+			beginPart = string.Empty;
+			endPart = string.Empty;
+			bool removeHtmlComments = _settings.RemoveHtmlCommentsFromScriptsAndStyles;
+			bool removeCdataSections = _settings.RemoveCdataSectionsFromScriptsAndStyles
+				&& CanRemoveCdataSectionsFromScriptsAndStyles();
+
+			if ((escapingType.IsCdataSection() && removeCdataSections)
+				|| (escapingType.IsHtmlComment() && removeHtmlComments))
+			{
+				return;
+			}
+
+			switch (escapingType)
+			{
+				case CommonEmbeddedCodeEscapingType.HtmlComment:
+					beginPart = "<!--";
+					endPart = "-->";
+					break;
+				case CommonEmbeddedCodeEscapingType.CdataSection:
+					beginPart = "<![CDATA[";
+					endPart = "]]>";
+					break;
+			}
+		}
+
+		private bool CanRemoveCdataSectionsFromScriptsAndStyles()
+		{
+			bool canRemove = !_currentTag.Flags.IsSet(HtmlTagFlags.Xml);
+
+			return canRemove;
 		}
 
 		/// <summary>

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-using System.Text.RegularExpressions;
 
 using WebMarkupMin.Core.Resources;
 
@@ -78,61 +77,6 @@ namespace WebMarkupMin.Core.Utilities
 			}
 
 			string result = isContainsSemicolon ? value.Substring(0, resultLength) : value;
-
-			return result;
-		}
-
-		/// <summary>
-		/// Removes a prefix and postfix
-		/// </summary>
-		/// <param name="value">String value</param>
-		/// <param name="prefixRegex">Prefix regular expression</param>
-		/// <param name="postfixRegex">Postfix regular expression</param>
-		/// <returns>String value without prefix and postfix</returns>
-		internal static string RemovePrefixAndPostfix(string value, Regex prefixRegex, Regex postfixRegex)
-		{
-			if (value is null)
-			{
-				throw new ArgumentNullException(nameof(value));
-			}
-
-			if (prefixRegex is null)
-			{
-				throw new ArgumentNullException(nameof(prefixRegex));
-			}
-
-			if (postfixRegex is null)
-			{
-				throw new ArgumentNullException(nameof(postfixRegex));
-			}
-
-			if (value.Length == 0)
-			{
-				return value;
-			}
-
-			int startPosition = 0;
-			int length = value.Length;
-
-			Match prefixMatch = prefixRegex.Match(value);
-			if (prefixMatch.Success)
-			{
-				startPosition = prefixMatch.Length;
-				length -= prefixMatch.Length;
-			}
-			Match postfixMatch = postfixRegex.Match(value, startPosition, length);
-
-			if (!prefixMatch.Success && !postfixMatch.Success)
-			{
-				return value;
-			}
-
-			if (postfixMatch.Success)
-			{
-				length -= postfixMatch.Length;
-			}
-
-			string result = value.Substring(startPosition, length);
 
 			return result;
 		}

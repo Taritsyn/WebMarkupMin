@@ -1,0 +1,56 @@
+﻿using System;
+
+using WebMarkupMin.Core.Utilities;
+
+namespace WebMarkupMin.Core.Extractors
+{
+	/// <summary>
+	/// Common embedded code extractor
+	/// </summary>
+	internal sealed class CommonEmbeddedCodeExtractor : EmbeddedCodeExtractorBase<CommonEmbeddedCodeEscapingType>
+	{
+		/// <summary>
+		/// Instance of the common embedded code extractor
+		/// </summary>
+		private static readonly Lazy<CommonEmbeddedCodeExtractor> _instance = new();
+
+		/// <summary>
+		/// Gets a instance of the common embedded code extractor
+		/// </summary>
+		public static CommonEmbeddedCodeExtractor Instance
+		{
+			get { return _instance.Value; }
+		}
+
+
+		/// <inheritdoc/>
+		public override bool TryExtract(string content, out CommonEmbeddedCodeEscapingType escapingType,
+			out string code, out SourceCodeNodeCoordinates codeCoordinates)
+		{
+			escapingType = CommonEmbeddedCodeEscapingType.None;
+			code = content;
+			codeCoordinates = SourceCodeNodeCoordinates.Empty;
+
+			if (_beginCdataSectionRegex.IsMatch(content))
+			{
+				if (TryRemovePrefixAndPostfix(content, _beginCdataSectionRegex, _endCdataSectionRegex, out code,
+					out codeCoordinates))
+				{
+					escapingType = CommonEmbeddedCodeEscapingType.CdataSection;
+				}
+			}
+			else if (_beginHtmlCommentRegex.IsMatch(content))
+			{
+				if (TryRemovePrefixAndPostfix(content, _beginHtmlCommentRegex, _endHtmlCommentRegex, out code,
+					out codeCoordinates))
+				{
+					escapingType = CommonEmbeddedCodeEscapingType.HtmlComment;
+				}
+			}
+
+			bool result = escapingType != CommonEmbeddedCodeEscapingType.None;
+
+			return result;
+		}
+	}
+}

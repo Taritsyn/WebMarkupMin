@@ -506,12 +506,10 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 				"</script>"
 				;
 			const string targetOutput10C = "<script type=\"text/javascript\">" +
-				"<![CDATA[\r\n" +
 				"	// is the variable a non-negative integer less than 15?\r\n" +
 				"	if (variable < 15 && variable >= 0) {\r\n" +
 				"		doSomething();\r\n" +
-				"	}\r\n" +
-				"]]>" +
+				"	}" +
 				"</script>"
 				;
 
