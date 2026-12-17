@@ -18,20 +18,36 @@ namespace WebMarkupMin.Core.Extractors
 		private static readonly Regex _jsEscapedEndHtmlCommentRegex = new Regex(@"(?:\r?\n)?//[ \t\v\S]*?-->\s*$",
 			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
 
-		private static readonly Regex _jsBeginCdataSectionRegex = new Regex(
-			@"^\s*(?://[ \t\v]*<!\[CDATA\[[ \t\v\S]*\r?\n|/\*\s*<!\[CDATA\[\s*\*/(?:[ \t\v]*\r?\n)?)",
+		private static readonly Regex _jsBeginCdataSectionRegex = new Regex(@"^\s*" +
+			"(?:" +
+				@"//[ \t\v]*<!\[CDATA\[[ \t\v\S]*\r?\n" +
+				"|" +
+				@"/\*\s*<!\[CDATA\[\s*\*/(?:[ \t\v]*\r?\n)?" +
+			")",
 			TargetFrameworkShortcuts.PerformanceRegexOptions);
 		private static readonly Regex _jsEndCdataSectionRegex = new Regex(
-			@"(?:\r?\n[ \t\v]*//[ \t\v\S]*\]\]>|(?:\r?\n[ \t\v]*)?/\*\s*\]\]>\s*\*/)\s*$",
+			"(?:" +
+				@"\r?\n[ \t\v]*//[ \t\v\S]*\]\]>" +
+				"|" +
+				@"(?:\r?\n[ \t\v]*)?/\*\s*\]\]>\s*\*/" +
+			")" +
+			@"\s*$",
 			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
 
-		private static readonly Regex _jsBeginMaxCompatibleCdataSectionRegex = new Regex(
-			@"^\s*(?:<!--[ \t\v]*//[ \t\v]*--><!\[CDATA\[[ \t\v]*//[ \t\v]*><!--[ \t\v]*\r?\n" +
-			@"|<!--\s*/\*\s*--><!\[CDATA\[\s*/\*\s*><!--\s*\*/(?:[ \t\v]*\r?\n)?)",
+		private static readonly Regex _jsBeginMaxCompatibleCdataSectionRegex = new Regex(@"^\s*" +
+			"(?:" +
+				@"<!--[ \t\v]*//[ \t\v]*--><!\[CDATA\[[ \t\v]*//[ \t\v]*><!--[ \t\v]*\r?\n" +
+				"|" +
+				@"<!--\s*/\*\s*--><!\[CDATA\[\s*/\*\s*><!--\s*\*/(?:[ \t\v]*\r?\n)?" +
+			")",
 			TargetFrameworkShortcuts.PerformanceRegexOptions);
 		private static readonly Regex _jsEndMaxCompatibleCdataSectionRegex = new Regex(
-			@"(?:\r?\n[ \t\v]*//[ \t\v]*--><!\]\]>" +
-			@"|(?:\r?\n[ \t\v]*)?/\*\s*\]\]>\s*\*/\s*-->)\s*$",
+			"(?:" +
+				@"\r?\n[ \t\v]*//[ \t\v]*--><!\]\]>" +
+				"|" +
+				@"(?:\r?\n[ \t\v]*)?/\*\s*\]\]>\s*\*/\s*-->" +
+			")" +
+			@"\s*$",
 			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
 
 		/// <summary>
@@ -51,48 +67,53 @@ namespace WebMarkupMin.Core.Extractors
 		/// <summary>
 		/// Extracts a embedded JavaScript code from HTML comments and CDATA sections
 		/// </summary>
-		/// <param name="content">Embedded JavaScript code</param>
+		/// <param name="rawCode">Embedded JavaScript code</param>
 		/// <param name="escapingType">Type of embedded JavaScript code escaping</param>
 		/// <param name="code">Extracted JavaScript code without HTML comments and CDATA sections</param>
 		/// <param name="codeCoordinates">Coordinates of extracted JavaScript code</param>
 		/// <returns>Result of extraction (<c>true</c> - is extracted; <c>false</c> - is not extracted)</returns>
-		public override bool TryExtract(string content, out EmbeddedJsCodeEscapingType escapingType, out string code,
+		public override bool TryExtract(string rawCode, out EmbeddedJsCodeEscapingType escapingType, out string code,
 			out SourceCodeNodeCoordinates codeCoordinates)
 		{
 			escapingType = EmbeddedJsCodeEscapingType.None;
-			code = content;
+			code = rawCode;
 			codeCoordinates = SourceCodeNodeCoordinates.Empty;
 
-			if (_beginCdataSectionRegex.IsMatch(content))
+			if (string.IsNullOrWhiteSpace(code))
 			{
-				if (TryRemovePrefixAndPostfix(content, _beginCdataSectionRegex, _endCdataSectionRegex, out code,
+				return false;
+			}
+
+			if (_beginCdataSectionRegex.IsMatch(rawCode))
+			{
+				if (TryRemovePrefixAndPostfix(rawCode, _beginCdataSectionRegex, _endCdataSectionRegex, out code,
 					out codeCoordinates))
 				{
 					escapingType = EmbeddedJsCodeEscapingType.CdataSection;
 				}
 			}
-			else if (_jsBeginCdataSectionRegex.IsMatch(content))
+			else if (_jsBeginCdataSectionRegex.IsMatch(rawCode))
 			{
-				if (TryRemovePrefixAndPostfix(content, _jsBeginCdataSectionRegex, _jsEndCdataSectionRegex, out code,
+				if (TryRemovePrefixAndPostfix(rawCode, _jsBeginCdataSectionRegex, _jsEndCdataSectionRegex, out code,
 					out codeCoordinates))
 				{
 					escapingType = EmbeddedJsCodeEscapingType.JsCdataSection;
 				}
 			}
-			else if (_jsBeginMaxCompatibleCdataSectionRegex.IsMatch(content))
+			else if (_jsBeginMaxCompatibleCdataSectionRegex.IsMatch(rawCode))
 			{
-				if (TryRemovePrefixAndPostfix(content, _jsBeginMaxCompatibleCdataSectionRegex,
+				if (TryRemovePrefixAndPostfix(rawCode, _jsBeginMaxCompatibleCdataSectionRegex,
 					_jsEndMaxCompatibleCdataSectionRegex, out code, out codeCoordinates))
 				{
 					escapingType = EmbeddedJsCodeEscapingType.JsMaxCompatibleCdataSection;
 				}
 			}
-			else if (_jsBeginHtmlCommentRegex.IsMatch(content))
+			else if (_jsBeginHtmlCommentRegex.IsMatch(rawCode))
 			{
-				Regex jsEndHtmlCommentRegex = _jsEscapedEndHtmlCommentRegex.IsMatch(content) ?
+				Regex jsEndHtmlCommentRegex = _jsEscapedEndHtmlCommentRegex.IsMatch(rawCode) ?
 					_jsEscapedEndHtmlCommentRegex : _jsEndHtmlCommentRegex;
 
-				if (TryRemovePrefixAndPostfix(content, _jsBeginHtmlCommentRegex, jsEndHtmlCommentRegex, out code,
+				if (TryRemovePrefixAndPostfix(rawCode, _jsBeginHtmlCommentRegex, jsEndHtmlCommentRegex, out code,
 					out codeCoordinates))
 				{
 					escapingType = EmbeddedJsCodeEscapingType.JsHtmlComment;

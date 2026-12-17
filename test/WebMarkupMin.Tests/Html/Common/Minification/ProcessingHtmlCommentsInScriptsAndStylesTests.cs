@@ -27,10 +27,10 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 		public void ProcessingSinglelineHtmlCommentsInStyleTagsWithSimpleContent()
 		{
 			// Arrange
-			const string input = "<style type=\"text/css\"><!--\tp { color: #f00; } --></style>";
+			const string input = "<style><!--\tp { color: #f00; } --></style>";
 			const string targetOutputA = input;
-			const string targetOutputB = "<style type=\"text/css\"><!--p { color: #f00; }--></style>";
-			const string targetOutputC = "<style type=\"text/css\">\tp { color: #f00; } </style>";
+			const string targetOutputB = "<style><!--p { color: #f00; }--></style>";
+			const string targetOutputC = "<style>\tp { color: #f00; } </style>";
 
 			// Act
 			string outputA = _minifier.Minify(input).MinifiedContent;
@@ -47,10 +47,10 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 		public void ProcessingSinglelineHtmlCommentsInStyleTagsWithContentContainingCommentBeginPart()
 		{
 			// Arrange
-			const string input = "<style type=\"text/css\">\tp::before { content: \"<!--\" } </style>";
+			const string input = "<style><!--\tp::before { content: \"<!--\" } --></style>";
 			const string targetOutputA = input;
-			const string targetOutputB = "<style type=\"text/css\">p::before { content: \"<!--\" }</style>";
-			const string targetOutputC = input;
+			const string targetOutputB = "<style><!--p::before { content: \"<!--\" }--></style>";
+			const string targetOutputC = "<style>\tp::before { content: \"<!--\" } </style>";
 
 			// Act
 			string outputA = _minifier.Minify(input).MinifiedContent;
@@ -67,26 +67,64 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 		public void ProcessingThreelineHtmlCommentsInStyleTagsWithSimpleContent()
 		{
 			// Arrange
-			const string input = "<style type=\"text/css\">\r\n" +
+			const string input = "<style>\r\n" +
 				"<!--\r\n" +
 				"	p { color: #f00; } \r\n" +
 				"-->\r\n" +
 				"</style>"
 				;
-			const string targetOutputA = "<style type=\"text/css\">" +
+			const string targetOutputA = "<style>" +
 				"<!--" +
 				"	p { color: #f00; } " +
 				"-->" +
 				"</style>"
 				;
-			const string targetOutputB = "<style type=\"text/css\">" +
+			const string targetOutputB = "<style>" +
 				"<!--" +
 				"p { color: #f00; }" +
 				"-->" +
 				"</style>"
 				;
-			const string targetOutputC = "<style type=\"text/css\">" +
+			const string targetOutputC = "<style>" +
 				"	p { color: #f00; } " +
+				"</style>"
+				;
+
+			// Act
+			string outputA = _minifier.Minify(input).MinifiedContent;
+			string outputB = _removingWhitespaceMinifier.Minify(input).MinifiedContent;
+			string outputC = _removingHtmlCommentsMinifier.Minify(input).MinifiedContent;
+
+			// Assert
+			Assert.Equal(targetOutputA, outputA);
+			Assert.Equal(targetOutputB, outputB);
+			Assert.Equal(targetOutputC, outputC);
+		}
+
+		[Fact]
+		public void ProcessingHtmlCommentsInStyleTagsWithCssContentType()
+		{
+			// Arrange
+			const string input = "<style type=\"text/css\">\r\n" +
+				"<!--\r\n" +
+				"	span.hooray { content: ' Ура!'; } \r\n" +
+				"-->\r\n" +
+				"</style>"
+				;
+			const string targetOutputA = "<style type=\"text/css\">" +
+				"<!--" +
+				"	span.hooray { content: ' Ура!'; } " +
+				"-->" +
+				"</style>"
+				;
+			const string targetOutputB = "<style type=\"text/css\">" +
+				"<!--" +
+				"span.hooray { content: ' Ура!'; }" +
+				"-->" +
+				"</style>"
+				;
+			const string targetOutputC = "<style type=\"text/css\">" +
+				"	span.hooray { content: ' Ура!'; } " +
 				"</style>"
 				;
 
@@ -171,129 +209,151 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 		public void ProcessingTwolineHtmlCommentsInScriptTagsWithSimpleContent()
 		{
 			// Arrange
-			const string input1 = "<script>\r\n" +
+			const string input = "<script>\r\n" +
 				"<!--\r\n" +
 				"	alert('Hooray!'); -->\r\n" +
 				"</script>"
 				;
-			const string targetOutput1A = "<script>" +
+			const string targetOutputA = "<script>" +
 				"<!--\r\n" +
 				"\r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput1B = "<script>" +
+			const string targetOutputB = "<script>" +
 				"<!--\r\n" +
 				"\r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput1C = "<script></script>";
+			const string targetOutputC = "<script></script>";
 
-			const string input2 = "<script>\r\n" +
+			// Act
+			string outputA = _minifier.Minify(input).MinifiedContent;
+			string outputB = _removingWhitespaceMinifier.Minify(input).MinifiedContent;
+			string outputC = _removingHtmlCommentsMinifier.Minify(input).MinifiedContent;
+
+			// Assert
+			Assert.Equal(targetOutputA, outputA);
+			Assert.Equal(targetOutputB, outputB);
+			Assert.Equal(targetOutputC, outputC);
+		}
+
+		[Fact]
+		public void ProcessingTwolineJsHtmlCommentsInScriptTagsWithSimpleContent()
+		{
+			// Arrange
+			const string input = "<script>\r\n" +
 				"<!--\r\n" +
 				"	alert('Hooray!'); // -->\r\n" +
 				"</script>"
 				;
-			const string targetOutput2A = "<script>" +
+			const string targetOutputA = "<script>" +
 				"<!--\r\n" +
 				"	alert('Hooray!'); \r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput2B = "<script>" +
+			const string targetOutputB = "<script>" +
 				"<!--\r\n" +
 				"alert('Hooray!');\r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput2C = "<script>" +
+			const string targetOutputC = "<script>" +
 				"	alert('Hooray!'); " +
 				"</script>"
 				;
 
 			// Act
-			string output1A = _minifier.Minify(input1).MinifiedContent;
-			string output1B = _removingWhitespaceMinifier.Minify(input1).MinifiedContent;
-			string output1C = _removingHtmlCommentsMinifier.Minify(input1).MinifiedContent;
-
-			string output2A = _minifier.Minify(input2).MinifiedContent;
-			string output2B = _removingWhitespaceMinifier.Minify(input2).MinifiedContent;
-			string output2C = _removingHtmlCommentsMinifier.Minify(input2).MinifiedContent;
+			string outputA = _minifier.Minify(input).MinifiedContent;
+			string outputB = _removingWhitespaceMinifier.Minify(input).MinifiedContent;
+			string outputC = _removingHtmlCommentsMinifier.Minify(input).MinifiedContent;
 
 			// Assert
-			Assert.Equal(targetOutput1A, output1A);
-			Assert.Equal(targetOutput1B, output1B);
-			Assert.Equal(targetOutput1C, output1C);
-
-			Assert.Equal(targetOutput2A, output2A);
-			Assert.Equal(targetOutput2B, output2B);
-			Assert.Equal(targetOutput2C, output2C);
+			Assert.Equal(targetOutputA, outputA);
+			Assert.Equal(targetOutputB, outputB);
+			Assert.Equal(targetOutputC, outputC);
 		}
 
 		[Fact]
 		public void ProcessingTwolineHtmlCommentsInScriptTagsWithContentContainingCommentEndPart()
 		{
 			// Arrange
-			const string input1 = "<script>\r\n" +
+			const string input = "<script>\r\n" +
 				"<!--\r\n" +
 				"	alert('-->'); -->\r\n" +
 				"</script>"
 				;
-			const string targetOutput1A = "<script>" +
+			const string targetOutputA = "<script>" +
 				"<!--\r\n" +
 				"\r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput1B = "<script>" +
+			const string targetOutputB = "<script>" +
 				"<!--\r\n" +
 				"\r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput1C = "<script></script>";
+			const string targetOutputC = "<script></script>";
 
-			const string input2 = "<script>\r\n" +
+			// Act
+			string outputA = _minifier.Minify(input).MinifiedContent;
+			string outputB = _removingWhitespaceMinifier.Minify(input).MinifiedContent;
+			string outputC = _removingHtmlCommentsMinifier.Minify(input).MinifiedContent;
+
+			// Assert
+			Assert.Equal(targetOutputA, outputA);
+			Assert.Equal(targetOutputB, outputB);
+			Assert.Equal(targetOutputC, outputC);
+		}
+
+		[Fact]
+		public void ProcessingTwolineJsHtmlCommentsInScriptTagsWithContentContainingCommentEndPart()
+		{
+			// Arrange
+			const string input1 = "<script>\r\n" +
 				"<!--\r\n" +
 				"	alert('-->'); // -->\r\n" +
 				"</script>"
 				;
-			const string targetOutput2A = "<script>" +
+			const string targetOutput1A = "<script>" +
 				"<!--\r\n" +
 				"	alert('-->'); \r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput2B = "<script>" +
+			const string targetOutput1B = "<script>" +
 				"<!--\r\n" +
 				"alert('-->');\r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput2C = "<script>" +
+			const string targetOutput1C = "<script>" +
 				"	alert('-->'); " +
 				"</script>"
 				;
 
-			const string input3 = "<script>\r\n" +
+			const string input2 = "<script>\r\n" +
 				"<!--\r\n" +
 				"	alert('-->'); // Shows message // -->\r\n" +
 				"</script>"
 				;
-			const string targetOutput3A = "<script>" +
+			const string targetOutput2A = "<script>" +
 				"<!--\r\n" +
 				"	alert('-->'); // Shows message \r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput3B = "<script>" +
+			const string targetOutput2B = "<script>" +
 				"<!--\r\n" +
 				"alert('-->'); // Shows message\r\n" +
 				"//-->" +
 				"</script>"
 				;
-			const string targetOutput3C = "<script>" +
+			const string targetOutput2C = "<script>" +
 				"	alert('-->'); // Shows message " +
 				"</script>"
 				;
@@ -307,10 +367,6 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 			string output2B = _removingWhitespaceMinifier.Minify(input2).MinifiedContent;
 			string output2C = _removingHtmlCommentsMinifier.Minify(input2).MinifiedContent;
 
-			string output3A = _minifier.Minify(input3).MinifiedContent;
-			string output3B = _removingWhitespaceMinifier.Minify(input3).MinifiedContent;
-			string output3C = _removingHtmlCommentsMinifier.Minify(input3).MinifiedContent;
-
 			// Assert
 			Assert.Equal(targetOutput1A, output1A);
 			Assert.Equal(targetOutput1B, output1B);
@@ -319,14 +375,10 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 			Assert.Equal(targetOutput2A, output2A);
 			Assert.Equal(targetOutput2B, output2B);
 			Assert.Equal(targetOutput2C, output2C);
-
-			Assert.Equal(targetOutput3A, output3A);
-			Assert.Equal(targetOutput3B, output3B);
-			Assert.Equal(targetOutput3C, output3C);
 		}
 
 		[Fact]
-		public void ProcessingTwolineHtmlCommentsWithTextInScriptTags()
+		public void ProcessingTwolineJsHtmlCommentsWithTextInScriptTags()
 		{
 			// Arrange
 			const string input = "<script>\r\n" +
@@ -390,9 +442,78 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 				;
 
 			const string input2 = "<script>\r\n" +
+				"<!-- alert('Test 1');\r\n" +
+				"	alert('Test 2'); \r\n" +
+				"	alert('Test 3'); -->\r\n" +
+				"</script>"
+				;
+			const string targetOutput2A = "<script>" +
+				"<!--\r\n" +
+				"	alert('Test 2'); \r\n" +
+				"//-->" +
+				"</script>"
+				;
+			const string targetOutput2B = "<script>" +
+				"<!--\r\n" +
+				"alert('Test 2');\r\n" +
+				"//-->" +
+				"</script>"
+				;
+			const string targetOutput2C = "<script>" +
+				"	alert('Test 2'); " +
+				"</script>"
+				;
+
+			// Act
+			string output1A = _minifier.Minify(input1).MinifiedContent;
+			string output1B = _removingWhitespaceMinifier.Minify(input1).MinifiedContent;
+			string output1C = _removingHtmlCommentsMinifier.Minify(input1).MinifiedContent;
+
+			string output2A = _minifier.Minify(input2).MinifiedContent;
+			string output2B = _removingWhitespaceMinifier.Minify(input2).MinifiedContent;
+			string output2C = _removingHtmlCommentsMinifier.Minify(input2).MinifiedContent;
+
+			// Assert
+			Assert.Equal(targetOutput1A, output1A);
+			Assert.Equal(targetOutput1B, output1B);
+			Assert.Equal(targetOutput1C, output1C);
+
+			Assert.Equal(targetOutput2A, output2A);
+			Assert.Equal(targetOutput2B, output2B);
+			Assert.Equal(targetOutput2C, output2C);
+		}
+
+		[Fact]
+		public void ProcessingThreelineJsHtmlCommentsInScriptTagsWithSimpleContent()
+		{
+			// Arrange
+			const string input1 = "<script>\r\n" +
 				"<!--//\r\n" +
 				"	alert('Hooray!'); \r\n" +
 				"//-->\r\n" +
+				"</script>"
+				;
+			const string targetOutput1A = "<script>" +
+				"<!--\r\n" +
+				"	alert('Hooray!'); \r\n" +
+				"//-->" +
+				"</script>"
+				;
+			const string targetOutput1B = "<script>" +
+				"<!--\r\n" +
+				"alert('Hooray!');\r\n" +
+				"//-->" +
+				"</script>"
+				;
+			const string targetOutput1C = "<script>" +
+				"	alert('Hooray!'); " +
+				"</script>"
+				;
+
+			const string input2 = "<script>\r\n" +
+				"<!-- //\r\n" +
+				"	alert('Hooray!'); \r\n" +
+				"// -->\r\n" +
 				"</script>"
 				;
 			const string targetOutput2A = "<script>" +
@@ -413,9 +534,9 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 				;
 
 			const string input3 = "<script>\r\n" +
-				"<!-- //\r\n" +
+				"//<!--\r\n" +
 				"	alert('Hooray!'); \r\n" +
-				"// -->\r\n" +
+				"//-->\r\n" +
 				"</script>"
 				;
 			const string targetOutput3A = "<script>" +
@@ -436,9 +557,9 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 				;
 
 			const string input4 = "<script>\r\n" +
-				"//<!--\r\n" +
+				"// <!--\r\n" +
 				"	alert('Hooray!'); \r\n" +
-				"//-->\r\n" +
+				"// -->\r\n" +
 				"</script>"
 				;
 			const string targetOutput4A = "<script>" +
@@ -455,52 +576,6 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 				;
 			const string targetOutput4C = "<script>" +
 				"	alert('Hooray!'); " +
-				"</script>"
-				;
-
-			const string input5 = "<script>\r\n" +
-				"// <!--\r\n" +
-				"	alert('Hooray!'); \r\n" +
-				"// -->\r\n" +
-				"</script>"
-				;
-			const string targetOutput5A = "<script>" +
-				"<!--\r\n" +
-				"	alert('Hooray!'); \r\n" +
-				"//-->" +
-				"</script>"
-				;
-			const string targetOutput5B = "<script>" +
-				"<!--\r\n" +
-				"alert('Hooray!');\r\n" +
-				"//-->" +
-				"</script>"
-				;
-			const string targetOutput5C = "<script>" +
-				"	alert('Hooray!'); " +
-				"</script>"
-				;
-
-			const string input6 = "<script>\r\n" +
-				"<!-- alert('Test 1');\r\n" +
-				"	alert('Test 2'); \r\n" +
-				"	alert('Test 3'); -->\r\n" +
-				"</script>"
-				;
-			const string targetOutput6A = "<script>" +
-				"<!--\r\n" +
-				"	alert('Test 2'); \r\n" +
-				"//-->" +
-				"</script>"
-				;
-			const string targetOutput6B = "<script>" +
-				"<!--\r\n" +
-				"alert('Test 2');\r\n" +
-				"//-->" +
-				"</script>"
-				;
-			const string targetOutput6C = "<script>" +
-				"	alert('Test 2'); " +
 				"</script>"
 				;
 
@@ -521,14 +596,6 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 			string output4B = _removingWhitespaceMinifier.Minify(input4).MinifiedContent;
 			string output4C = _removingHtmlCommentsMinifier.Minify(input4).MinifiedContent;
 
-			string output5A = _minifier.Minify(input5).MinifiedContent;
-			string output5B = _removingWhitespaceMinifier.Minify(input5).MinifiedContent;
-			string output5C = _removingHtmlCommentsMinifier.Minify(input5).MinifiedContent;
-
-			string output6A = _minifier.Minify(input6).MinifiedContent;
-			string output6B = _removingWhitespaceMinifier.Minify(input6).MinifiedContent;
-			string output6C = _removingHtmlCommentsMinifier.Minify(input6).MinifiedContent;
-
 			// Assert
 			Assert.Equal(targetOutput1A, output1A);
 			Assert.Equal(targetOutput1B, output1B);
@@ -545,14 +612,6 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 			Assert.Equal(targetOutput4A, output4A);
 			Assert.Equal(targetOutput4B, output4B);
 			Assert.Equal(targetOutput4C, output4C);
-
-			Assert.Equal(targetOutput5A, output5A);
-			Assert.Equal(targetOutput5B, output5B);
-			Assert.Equal(targetOutput5C, output5C);
-
-			Assert.Equal(targetOutput6A, output6A);
-			Assert.Equal(targetOutput6B, output6B);
-			Assert.Equal(targetOutput6C, output6C);
 		}
 
 		[Fact]
@@ -628,10 +687,48 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 		public void ProcessingThreelineHtmlCommentsWithTextInScriptTags()
 		{
 			// Arrange
-			const string input1 = "<script>\r\n" +
+			const string input = "<script>\r\n" +
 				"<!-- Earlier versions of browsers ignore this code\r\n" +
 				"	alert('Hooray!'); \r\n" +
 				"Hiding code stops here -->\r\n" +
+				"</script>"
+				;
+			const string targetOutputA = "<script>" +
+				"<!--\r\n" +
+				"	alert('Hooray!'); \r\n" +
+				"//-->" +
+				"</script>"
+				;
+			const string targetOutputB = "<script>" +
+				"<!--\r\n" +
+				"alert('Hooray!');\r\n" +
+				"//-->" +
+				"</script>"
+				;
+			const string targetOutputC = "<script>" +
+				"	alert('Hooray!'); " +
+				"</script>"
+				;
+
+			// Act
+			string outputA = _minifier.Minify(input).MinifiedContent;
+			string outputB = _removingWhitespaceMinifier.Minify(input).MinifiedContent;
+			string outputC = _removingHtmlCommentsMinifier.Minify(input).MinifiedContent;
+
+			// Assert
+			Assert.Equal(targetOutputA, outputA);
+			Assert.Equal(targetOutputB, outputB);
+			Assert.Equal(targetOutputC, outputC);
+		}
+
+		[Fact]
+		public void ProcessingThreelineJsHtmlCommentsWithTextInScriptTags()
+		{
+			// Arrange
+			const string input1 = "<script>\r\n" +
+				"<!-- Earlier versions of browsers ignore this code\r\n" +
+				"	alert('Hooray!'); \r\n" +
+				"// Hiding code stops here -->\r\n" +
 				"</script>"
 				;
 			const string targetOutput1A = "<script>" +
@@ -652,7 +749,7 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 				;
 
 			const string input2 = "<script>\r\n" +
-				"<!-- Earlier versions of browsers ignore this code\r\n" +
+				"<!-- // Earlier versions of browsers ignore this code\r\n" +
 				"	alert('Hooray!'); \r\n" +
 				"// Hiding code stops here -->\r\n" +
 				"</script>"
@@ -675,7 +772,7 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 				;
 
 			const string input3 = "<script>\r\n" +
-				"<!-- // Earlier versions of browsers ignore this code\r\n" +
+				"//<!-- Earlier versions of browsers ignore this code\r\n" +
 				"	alert('Hooray!'); \r\n" +
 				"// Hiding code stops here -->\r\n" +
 				"</script>"
@@ -698,7 +795,7 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 				;
 
 			const string input4 = "<script>\r\n" +
-				"//<!-- Earlier versions of browsers ignore this code\r\n" +
+				"// <!-- Earlier versions of browsers ignore this code\r\n" +
 				"	alert('Hooray!'); \r\n" +
 				"// Hiding code stops here -->\r\n" +
 				"</script>"
@@ -720,29 +817,6 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 				"</script>"
 				;
 
-			const string input5 = "<script>\r\n" +
-				"// <!-- Earlier versions of browsers ignore this code\r\n" +
-				"	alert('Hooray!'); \r\n" +
-				"// Hiding code stops here -->\r\n" +
-				"</script>"
-				;
-			const string targetOutput5A = "<script>" +
-				"<!--\r\n" +
-				"	alert('Hooray!'); \r\n" +
-				"//-->" +
-				"</script>"
-				;
-			const string targetOutput5B = "<script>" +
-				"<!--\r\n" +
-				"alert('Hooray!');\r\n" +
-				"//-->" +
-				"</script>"
-				;
-			const string targetOutput5C = "<script>" +
-				"	alert('Hooray!'); " +
-				"</script>"
-				;
-
 			// Act
 			string output1A = _minifier.Minify(input1).MinifiedContent;
 			string output1B = _removingWhitespaceMinifier.Minify(input1).MinifiedContent;
@@ -760,10 +834,6 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 			string output4B = _removingWhitespaceMinifier.Minify(input4).MinifiedContent;
 			string output4C = _removingHtmlCommentsMinifier.Minify(input4).MinifiedContent;
 
-			string output5A = _minifier.Minify(input5).MinifiedContent;
-			string output5B = _removingWhitespaceMinifier.Minify(input5).MinifiedContent;
-			string output5C = _removingHtmlCommentsMinifier.Minify(input5).MinifiedContent;
-
 			// Assert
 			Assert.Equal(targetOutput1A, output1A);
 			Assert.Equal(targetOutput1B, output1B);
@@ -780,10 +850,44 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 			Assert.Equal(targetOutput4A, output4A);
 			Assert.Equal(targetOutput4B, output4B);
 			Assert.Equal(targetOutput4C, output4C);
+		}
 
-			Assert.Equal(targetOutput5A, output5A);
-			Assert.Equal(targetOutput5B, output5B);
-			Assert.Equal(targetOutput5C, output5C);
+		[Fact]
+		public void ProcessingHtmlCommentsInScriptTagsWithJsLanguage()
+		{
+			// Arrange
+			const string input = "<script language=\"JavaScript\">\r\n" +
+				"<!--\r\n" +
+				"	alert('Ура!'); \r\n" +
+				"-->\r\n" +
+				"</script>"
+				;
+			const string targetOutputA = "<script language=\"JavaScript\">" +
+				"<!--\r\n" +
+				"	alert('Ура!'); \r\n" +
+				"//-->" +
+				"</script>"
+				;
+			const string targetOutputB = "<script language=\"JavaScript\">" +
+				"<!--\r\n" +
+				"alert('Ура!');\r\n" +
+				"//-->" +
+				"</script>"
+				;
+			const string targetOutputC = "<script language=\"JavaScript\">" +
+				"	alert('Ура!'); " +
+				"</script>"
+				;
+
+			// Act
+			string outputA = _minifier.Minify(input).MinifiedContent;
+			string outputB = _removingWhitespaceMinifier.Minify(input).MinifiedContent;
+			string outputC = _removingHtmlCommentsMinifier.Minify(input).MinifiedContent;
+
+			// Assert
+			Assert.Equal(targetOutputA, outputA);
+			Assert.Equal(targetOutputB, outputB);
+			Assert.Equal(targetOutputC, outputC);
 		}
 
 		[Fact]

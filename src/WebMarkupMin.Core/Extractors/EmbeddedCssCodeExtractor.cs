@@ -40,45 +40,50 @@ namespace WebMarkupMin.Core.Extractors
 		/// <summary>
 		/// Extracts a embedded CSS code from HTML comments and CDATA sections
 		/// </summary>
-		/// <param name="content">Embedded CSS code</param>
+		/// <param name="rawCode">Embedded CSS code</param>
 		/// <param name="escapingType">Type of embedded CSS code escaping</param>
 		/// <param name="code">Extracted CSS code without HTML comments and CDATA sections</param>
 		/// <param name="codeCoordinates">Coordinates of extracted CSS code</param>
 		/// <returns>Result of extraction (<c>true</c> - is extracted; <c>false</c> - is not extracted)</returns>
-		public override bool TryExtract(string content, out EmbeddedCssCodeEscapingType escapingType, out string code,
+		public override bool TryExtract(string rawCode, out EmbeddedCssCodeEscapingType escapingType, out string code,
 			out SourceCodeNodeCoordinates codeCoordinates)
 		{
 			escapingType = EmbeddedCssCodeEscapingType.None;
-			code = content;
+			code = rawCode;
 			codeCoordinates = SourceCodeNodeCoordinates.Empty;
 
-			if (_beginCdataSectionRegex.IsMatch(content))
+			if (string.IsNullOrWhiteSpace(code))
 			{
-				if (TryRemovePrefixAndPostfix(content, _beginCdataSectionRegex, _endCdataSectionRegex, out code,
+				return false;
+			}
+
+			if (_beginCdataSectionRegex.IsMatch(rawCode))
+			{
+				if (TryRemovePrefixAndPostfix(rawCode, _beginCdataSectionRegex, _endCdataSectionRegex, out code,
 					out codeCoordinates))
 				{
 					escapingType = EmbeddedCssCodeEscapingType.CdataSection;
 				}
 			}
-			else if (_cssBeginCdataSectionRegex.IsMatch(content))
+			else if (_cssBeginCdataSectionRegex.IsMatch(rawCode))
 			{
-				if (TryRemovePrefixAndPostfix(content, _cssBeginCdataSectionRegex, _cssEndCdataSectionRegex, out code,
+				if (TryRemovePrefixAndPostfix(rawCode, _cssBeginCdataSectionRegex, _cssEndCdataSectionRegex, out code,
 					out codeCoordinates))
 				{
 					escapingType = EmbeddedCssCodeEscapingType.CssCdataSection;
 				}
 			}
-			else if (_cssBeginMaxCompatibleCdataSectionRegex.IsMatch(content))
+			else if (_cssBeginMaxCompatibleCdataSectionRegex.IsMatch(rawCode))
 			{
-				if (TryRemovePrefixAndPostfix(content, _cssBeginMaxCompatibleCdataSectionRegex,
+				if (TryRemovePrefixAndPostfix(rawCode, _cssBeginMaxCompatibleCdataSectionRegex,
 					_cssEndMaxCompatibleCdataSectionRegex, out code, out codeCoordinates))
 				{
 					escapingType = EmbeddedCssCodeEscapingType.CssMaxCompatibleCdataSection;
 				}
 			}
-			else if (_beginHtmlCommentRegex.IsMatch(content))
+			else if (_beginHtmlCommentRegex.IsMatch(rawCode))
 			{
-				if (TryRemovePrefixAndPostfix(content, _beginHtmlCommentRegex, _endHtmlCommentRegex, out code,
+				if (TryRemovePrefixAndPostfix(rawCode, _beginHtmlCommentRegex, _endHtmlCommentRegex, out code,
 					out codeCoordinates))
 				{
 					escapingType = EmbeddedCssCodeEscapingType.HtmlComment;

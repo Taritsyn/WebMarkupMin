@@ -11,7 +11,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text.RegularExpressions;
 
 using WebMarkupMin.Core.Helpers;
@@ -925,19 +924,15 @@ namespace WebMarkupMin.Core.Parsers
 				return false;
 			}
 
-			string contentType = tag.Attributes
-				.Where(a => a.NameInLowercase == "type")
-				.Select(a => a.Value)
-				.FirstOrDefault()
-				;
-			if (string.IsNullOrWhiteSpace(contentType))
-			{
-				return false;
-			}
+			bool result = false;
 
-			string processedContentType = contentType.Trim().ToLowerInvariant();
-			bool result = processedContentType.StartsWith("text/")
-				&& (processedContentType.EndsWith("html") || processedContentType.EndsWith("-template"));
+			if (tag.Attributes.TryGetValueByNameInLowercase("type", out string contentType))
+			{
+				string processedContentType = !string.IsNullOrWhiteSpace(contentType) ?
+					contentType.Trim().ToLowerInvariant() : string.Empty;
+				result = processedContentType.StartsWith("text/")
+					&& (processedContentType.EndsWith("html") || processedContentType.EndsWith("-template"));
+			}
 
 			return result;
 		}

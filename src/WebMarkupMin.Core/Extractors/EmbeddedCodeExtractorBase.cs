@@ -16,8 +16,7 @@ namespace WebMarkupMin.Core.Extractors
 		protected static readonly Regex _endHtmlCommentRegex = new Regex(@"(?:\r?\n[ \t\v]*)?-->\s*$",
 			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
 
-		protected static readonly Regex _beginCdataSectionRegex = new Regex(
-			@"^\s*<!\[CDATA\[(?:[ \t\v]*\r?\n)?",
+		protected static readonly Regex _beginCdataSectionRegex = new Regex(@"^\s*<!\[CDATA\[(?:[ \t\v]*\r?\n)?",
 			TargetFrameworkShortcuts.PerformanceRegexOptions);
 		protected static readonly Regex _endCdataSectionRegex = new Regex(@"(?:\r?\n[ \t\v]*)?\]\]>\s*$",
 			RegexOptions.RightToLeft | TargetFrameworkShortcuts.PerformanceRegexOptions);
@@ -26,12 +25,12 @@ namespace WebMarkupMin.Core.Extractors
 		/// <summary>
 		/// Extracts a embedded code from HTML comments and CDATA sections
 		/// </summary>
-		/// <param name="content">Embedded code</param>
+		/// <param name="rawCode">Embedded code</param>
 		/// <param name="escapingType">Type of embedded code escaping</param>
 		/// <param name="code">Extracted code without HTML comments and CDATA sections</param>
 		/// <param name="codeCoordinates">Coordinates of extracted code</param>
 		/// <returns>Result of extraction (<c>true</c> - is extracted; <c>false</c> - is not extracted)</returns>
-		public abstract bool TryExtract(string content, out TEscapingType escapingType, out string code,
+		public abstract bool TryExtract(string rawCode, out TEscapingType escapingType, out string code,
 			out SourceCodeNodeCoordinates codeCoordinates);
 
 

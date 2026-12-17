@@ -24,24 +24,29 @@ namespace WebMarkupMin.Core.Extractors
 
 
 		/// <inheritdoc/>
-		public override bool TryExtract(string content, out CommonEmbeddedCodeEscapingType escapingType,
+		public override bool TryExtract(string rawCode, out CommonEmbeddedCodeEscapingType escapingType,
 			out string code, out SourceCodeNodeCoordinates codeCoordinates)
 		{
 			escapingType = CommonEmbeddedCodeEscapingType.None;
-			code = content;
+			code = rawCode;
 			codeCoordinates = SourceCodeNodeCoordinates.Empty;
 
-			if (_beginCdataSectionRegex.IsMatch(content))
+			if (string.IsNullOrWhiteSpace(code))
 			{
-				if (TryRemovePrefixAndPostfix(content, _beginCdataSectionRegex, _endCdataSectionRegex, out code,
+				return false;
+			}
+
+			if (_beginCdataSectionRegex.IsMatch(rawCode))
+			{
+				if (TryRemovePrefixAndPostfix(rawCode, _beginCdataSectionRegex, _endCdataSectionRegex, out code,
 					out codeCoordinates))
 				{
 					escapingType = CommonEmbeddedCodeEscapingType.CdataSection;
 				}
 			}
-			else if (_beginHtmlCommentRegex.IsMatch(content))
+			else if (_beginHtmlCommentRegex.IsMatch(rawCode))
 			{
-				if (TryRemovePrefixAndPostfix(content, _beginHtmlCommentRegex, _endHtmlCommentRegex, out code,
+				if (TryRemovePrefixAndPostfix(rawCode, _beginHtmlCommentRegex, _endHtmlCommentRegex, out code,
 					out codeCoordinates))
 				{
 					escapingType = CommonEmbeddedCodeEscapingType.HtmlComment;
