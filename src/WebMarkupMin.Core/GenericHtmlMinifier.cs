@@ -59,10 +59,6 @@ namespace WebMarkupMin.Core
 		/// </summary>
 		const string EMBEDDED_CODE_PLACEHOLDER = "(embedded code)";
 
-		const string HTTP_PROTOCOL = "http:";
-		const string HTTPS_PROTOCOL = "https:";
-		const string JS_PROTOCOL = "javascript:";
-
 		/// <summary>
 		/// Canonical document type of HTML5
 		/// </summary>
@@ -75,8 +71,6 @@ namespace WebMarkupMin.Core
 
 		private static readonly Regex _metaContentTypeTagValueRegex = new Regex(@"^(?:[a-zA-Z0-9-+./]+);" +
 			@"\s*charset=(?<charset>[a-zA-Z0-9-]+)$",
-			RegexOptions.IgnoreCase | TargetFrameworkShortcuts.PerformanceRegexOptions);
-		private static readonly Regex _jsProtocolRegex = new Regex(@"^javascript:\s*",
 			RegexOptions.IgnoreCase | TargetFrameworkShortcuts.PerformanceRegexOptions);
 		private static readonly Regex _separatingCommaWithSpacesRegex = new Regex(@"\s*,\s*",
 			TargetFrameworkShortcuts.PerformanceRegexOptions);
@@ -1822,26 +1816,24 @@ namespace WebMarkupMin.Core
 				case HtmlAttributeType.Uri:
 					processedAttributeValue = processedAttributeValue.Trim();
 
-					if (processedAttributeValue.StartsWith(HTTP_PROTOCOL, StringComparison.OrdinalIgnoreCase))
+					if (ProtocolHelpers.StartsWithHttpProtocol(processedAttributeValue))
 					{
 						if (_settings.RemoveHttpProtocolFromAttributes && !ContainsRelExternalAttribute(attributes))
 						{
-							int httpProtocolLength = HTTP_PROTOCOL.Length;
-							processedAttributeValue = processedAttributeValue.Substring(httpProtocolLength);
+							processedAttributeValue = ProtocolHelpers.RemoveHttpProtocol(processedAttributeValue);
 						}
 					}
-					else if (processedAttributeValue.StartsWith(HTTPS_PROTOCOL, StringComparison.OrdinalIgnoreCase))
+					else if (ProtocolHelpers.StartsWithHttpsProtocol(processedAttributeValue))
 					{
 						if (_settings.RemoveHttpsProtocolFromAttributes && !ContainsRelExternalAttribute(attributes))
 						{
-							int httpsProtocolLength = HTTPS_PROTOCOL.Length;
-							processedAttributeValue = processedAttributeValue.Substring(httpsProtocolLength);
+							processedAttributeValue = ProtocolHelpers.RemoveHttpsProtocol(processedAttributeValue);
 						}
 					}
 					else if (attributeNameInLowercase == "href"
-						&& processedAttributeValue.StartsWith(JS_PROTOCOL, StringComparison.OrdinalIgnoreCase))
+						&& ProtocolHelpers.StartsWithJsProtocol(processedAttributeValue))
 					{
-						processedAttributeValue = ProcessInlineScriptContent(context, attribute);
+						processedAttributeValue = ProcessInlineJsCode(context, attribute);
 					}
 
 					break;
@@ -1924,10 +1916,10 @@ namespace WebMarkupMin.Core
 
 					break;
 				case HtmlAttributeType.Style:
-					processedAttributeValue = ProcessInlineStyleContent(context, attribute);
+					processedAttributeValue = ProcessInlineCssCode(context, attribute);
 					break;
 				case HtmlAttributeType.Event:
-					processedAttributeValue = ProcessInlineScriptContent(context, attribute);
+					processedAttributeValue = ProcessInlineJsCode(context, attribute);
 					break;
 				default:
 					if (attributeNameInLowercase == "data-bind" && _settings.MinifyKnockoutBindingExpressions)
@@ -2390,11 +2382,11 @@ namespace WebMarkupMin.Core
 		/// <param name="rawCode">Embedded JavaScript code</param>
 		private void ProcessEmbeddedJsCode(MarkupParsingContext context, string rawCode)
 		{
-			string code = rawCode;
+			string code;
 			string beginPart = string.Empty;
 			string endPart = string.Empty;
-			string newLine = code.GetNewLine() ?? _defaultNewLine;
-			SourceCodeNodeCoordinates codeCoordinates = SourceCodeNodeCoordinates.Empty;
+			string newLine = rawCode.GetNewLine() ?? _defaultNewLine;
+			SourceCodeNodeCoordinates codeCoordinates;
 
 			var jsExtractor = EmbeddedJsCodeExtractor.Instance;
 			if (jsExtractor.TryExtract(rawCode, out var escapingType, out code, out codeCoordinates))
@@ -2412,13 +2404,13 @@ namespace WebMarkupMin.Core
 
 				if (minificationResult.Errors.Count > 0 || minificationResult.Warnings.Count > 0)
 				{
-					var documentCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
+					var absoluteCodeCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
 						context.NodeCoordinates, codeCoordinates);
 
-					WriteEmbeddedCodeMinificationErrors(context, LogCategoryConstants.JsMinificationError,
-						minificationResult.Errors, documentCoordinates);
-					WriteEmbeddedCodeMinificationWarnings(context, LogCategoryConstants.JsMinificationWarning,
-						minificationResult.Warnings, documentCoordinates);
+					WriteCodeMinificationErrors(context, LogCategoryConstants.JsMinificationError,
+						minificationResult.Errors, absoluteCodeCoordinates);
+					WriteCodeMinificationWarnings(context, LogCategoryConstants.JsMinificationWarning,
+						minificationResult.Warnings, absoluteCodeCoordinates);
 				}
 			}
 
@@ -2432,11 +2424,11 @@ namespace WebMarkupMin.Core
 		/// <param name="rawCode">Embedded VBScript code</param>
 		private void ProcessEmbeddedVbsCode(MarkupParsingContext context, string rawCode)
 		{
-			string code = rawCode;
+			string code;
 			string beginPart = string.Empty;
 			string endPart = string.Empty;
-			string newLine = code.GetNewLine() ?? _defaultNewLine;
-			SourceCodeNodeCoordinates codeCoordinates = SourceCodeNodeCoordinates.Empty;
+			string newLine = rawCode.GetNewLine() ?? _defaultNewLine;
+			SourceCodeNodeCoordinates codeCoordinates;
 
 			var commonExtractor = CommonEmbeddedCodeExtractor.Instance;
 			if (commonExtractor.TryExtract(rawCode, out var escapingType, out code, out codeCoordinates))
@@ -2454,11 +2446,11 @@ namespace WebMarkupMin.Core
 		/// <param name="rawCode">Embedded JSON code</param>
 		private void ProcessEmbeddedJsonCode(MarkupParsingContext context, string rawCode)
 		{
-			string code = rawCode;
+			string code;
 			string beginPart = string.Empty;
 			string endPart = string.Empty;
-			string newLine = code.GetNewLine() ?? _defaultNewLine;
-			SourceCodeNodeCoordinates codeCoordinates = SourceCodeNodeCoordinates.Empty;
+			string newLine = rawCode.GetNewLine() ?? _defaultNewLine;
+			SourceCodeNodeCoordinates codeCoordinates;
 
 			var commonExtractor = CommonEmbeddedCodeExtractor.Instance;
 			if (commonExtractor.TryExtract(rawCode, out var escapingType, out code, out codeCoordinates))
@@ -2478,11 +2470,11 @@ namespace WebMarkupMin.Core
 				}
 				else
 				{
-					var documentCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
+					var absoluteCodeCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
 						context.NodeCoordinates, codeCoordinates);
 
-					WriteEmbeddedCodeMinificationErrors(context, LogCategoryConstants.JsonMinificationError,
-						errors, documentCoordinates);
+					WriteCodeMinificationErrors(context, LogCategoryConstants.JsonMinificationError,
+						errors, absoluteCodeCoordinates);
 				}
 			}
 
@@ -2497,6 +2489,7 @@ namespace WebMarkupMin.Core
 		private void ProcessEmbeddedHtmlCode(MarkupParsingContext context, string rawCode)
 		{
 			string code = rawCode;
+
 			GenericHtmlMinifier innerHtmlMinifier = GetInnerHtmlMinifierInstance();
 			MarkupMinificationResult minificationResult = innerHtmlMinifier.Minify(rawCode, false);
 
@@ -2507,12 +2500,12 @@ namespace WebMarkupMin.Core
 
 			if (minificationResult.Errors.Count > 0 || minificationResult.Warnings.Count > 0)
 			{
-				var documentCoordinates = context.NodeCoordinates;
+				var absoluteCodeCoordinates = context.NodeCoordinates;
 
-				WriteEmbeddedCodeMinificationErrors(context, LogCategoryConstants.JsTemplateMinificationError,
-					minificationResult.Errors, documentCoordinates);
-				WriteEmbeddedCodeMinificationWarnings(context, LogCategoryConstants.JsTemplateMinificationWarning,
-					minificationResult.Warnings, documentCoordinates);
+				WriteCodeMinificationErrors(context, LogCategoryConstants.JsTemplateMinificationError,
+					minificationResult.Errors, absoluteCodeCoordinates);
+				WriteCodeMinificationWarnings(context, LogCategoryConstants.JsTemplateMinificationWarning,
+					minificationResult.Warnings, absoluteCodeCoordinates);
 			}
 
 			WriteEmbeddedCode(code);
@@ -2525,10 +2518,10 @@ namespace WebMarkupMin.Core
 		/// <param name="rawCode">Embedded CSS code</param>
 		private void ProcessEmbeddedCssCode(MarkupParsingContext context, string rawCode)
 		{
-			string code = rawCode;
+			string code;
 			string beginPart = string.Empty;
 			string endPart = string.Empty;
-			SourceCodeNodeCoordinates codeCoordinates = SourceCodeNodeCoordinates.Empty;
+			SourceCodeNodeCoordinates codeCoordinates;
 
 			var cssExtractor = EmbeddedCssCodeExtractor.Instance;
 			if (cssExtractor.TryExtract(rawCode, out var escapingType, out code, out codeCoordinates))
@@ -2546,13 +2539,13 @@ namespace WebMarkupMin.Core
 
 				if (minificationResult.Errors.Count > 0 || minificationResult.Warnings.Count > 0)
 				{
-					var documentCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
+					var absoluteCodeCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
 						context.NodeCoordinates, codeCoordinates);
 
-					WriteEmbeddedCodeMinificationErrors(context, LogCategoryConstants.CssMinificationError,
-						minificationResult.Errors, documentCoordinates);
-					WriteEmbeddedCodeMinificationWarnings(context, LogCategoryConstants.CssMinificationWarning,
-						minificationResult.Warnings, documentCoordinates);
+					WriteCodeMinificationErrors(context, LogCategoryConstants.CssMinificationError,
+						minificationResult.Errors, absoluteCodeCoordinates);
+					WriteCodeMinificationWarnings(context, LogCategoryConstants.CssMinificationWarning,
+						minificationResult.Warnings, absoluteCodeCoordinates);
 				}
 			}
 
@@ -2736,8 +2729,103 @@ namespace WebMarkupMin.Core
 			_currentText = isNotEmpty ? EMBEDDED_CODE_PLACEHOLDER : string.Empty;
 		}
 
-		private void WriteEmbeddedCodeMinificationErrors(MarkupParsingContext context, string category,
-			IList<MinificationErrorInfo> errors, SourceCodeNodeCoordinates documentCoordinates)
+		/// <summary>
+		/// Processes a inline JS code
+		/// </summary>
+		/// <param name="context">Markup parsing context</param>
+		/// <param name="attribute">Attribute</param>
+		/// <returns>Processed inline JS code</returns>
+		private string ProcessInlineJsCode(MarkupParsingContext context, HtmlAttribute attribute)
+		{
+			string rawCode = attribute.Value;
+			bool forHrefAttribute = attribute.NameInLowercase == "href";
+			string code;
+			string jsProtocol = string.Empty;
+			SourceCodeNodeCoordinates codeCoordinates;
+
+			var jsExtractor = InlineJsCodeExtractor.Instance;
+			if (jsExtractor.TryExtract(rawCode, out bool startsWithJsProtocol, out code, out codeCoordinates))
+			{
+				if (startsWithJsProtocol && (forHrefAttribute || !_settings.RemoveJsProtocolFromAttributes))
+				{
+					jsProtocol = "javascript:";
+				}
+			}
+
+			if (_settings.MinifyInlineJsCode && _jsMinifier.IsInlineCodeMinificationSupported)
+			{
+				CodeMinificationResult minificationResult = _jsMinifier.Minify(code, true);
+				if (minificationResult.Errors.Count == 0)
+				{
+					code = minificationResult.MinifiedContent ?? string.Empty;
+				}
+
+				if (minificationResult.Errors.Count > 0 || minificationResult.Warnings.Count > 0)
+				{
+					SourceCodeNodeCoordinates absoluteCodeCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
+						attribute.ValueCoordinates, codeCoordinates);
+
+					WriteCodeMinificationErrors(context, LogCategoryConstants.JsMinificationError,
+						minificationResult.Errors, absoluteCodeCoordinates);
+					WriteCodeMinificationWarnings(context, LogCategoryConstants.JsMinificationWarning,
+						minificationResult.Warnings, absoluteCodeCoordinates);
+				}
+			}
+			else
+			{
+				code = code.Trim();
+			}
+
+			code = Utils.RemoveEndingSemicolons(code);
+			if (jsProtocol.Length > 0)
+			{
+				code = jsProtocol + code;
+			}
+
+			return code;
+		}
+
+		/// <summary>
+		/// Processes a inline CSS code
+		/// </summary>
+		/// <param name="context">Markup parsing context</param>
+		/// <param name="attribute">Attribute</param>
+		/// <returns>Processed inline CSS code</returns>
+		private string ProcessInlineCssCode(MarkupParsingContext context, HtmlAttribute attribute)
+		{
+			string rawCode = attribute.Value;
+			string code = rawCode;
+
+			if (_settings.MinifyInlineCssCode && _cssMinifier.IsInlineCodeMinificationSupported)
+			{
+				CodeMinificationResult minificationResult = _cssMinifier.Minify(rawCode, true);
+				if (minificationResult.Errors.Count == 0)
+				{
+					code = minificationResult.MinifiedContent ?? string.Empty;
+				}
+
+				if (minificationResult.Errors.Count > 0 || minificationResult.Warnings.Count > 0)
+				{
+					SourceCodeNodeCoordinates absoluteCodeCoordinates = attribute.ValueCoordinates;
+
+					WriteCodeMinificationErrors(context, LogCategoryConstants.CssMinificationError,
+						minificationResult.Errors, absoluteCodeCoordinates);
+					WriteCodeMinificationWarnings(context, LogCategoryConstants.CssMinificationWarning,
+						minificationResult.Warnings, absoluteCodeCoordinates);
+				}
+			}
+			else
+			{
+				code = rawCode.Trim();
+			}
+
+			code = Utils.RemoveEndingSemicolons(code);
+
+			return code;
+		}
+
+		private void WriteCodeMinificationErrors(MarkupParsingContext context, string category,
+			IList<MinificationErrorInfo> errors, SourceCodeNodeCoordinates absoluteCodeCoordinates)
 		{
 			string sourceCode = context.SourceCode;
 
@@ -2745,7 +2833,7 @@ namespace WebMarkupMin.Core
 			{
 				var relativeErrorCoordinates = new SourceCodeNodeCoordinates(error.LineNumber, error.ColumnNumber);
 				var absoluteErrorCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
-					documentCoordinates, relativeErrorCoordinates);
+					absoluteCodeCoordinates, relativeErrorCoordinates);
 				string sourceFragment = SourceCodeNavigator.GetSourceFragment(
 					sourceCode, absoluteErrorCoordinates);
 				string message = error.Message.Trim();
@@ -2755,8 +2843,8 @@ namespace WebMarkupMin.Core
 			}
 		}
 
-		private void WriteEmbeddedCodeMinificationWarnings(MarkupParsingContext context, string category,
-			IList<MinificationErrorInfo> warnings, SourceCodeNodeCoordinates documentCoordinates)
+		private void WriteCodeMinificationWarnings(MarkupParsingContext context, string category,
+			IList<MinificationErrorInfo> warnings, SourceCodeNodeCoordinates absoluteCodeCoordinates)
 		{
 			string sourceCode = context.SourceCode;
 
@@ -2764,7 +2852,7 @@ namespace WebMarkupMin.Core
 			{
 				var relativeErrorCoordinates = new SourceCodeNodeCoordinates(warning.LineNumber, warning.ColumnNumber);
 				var absoluteErrorCoordinates = SourceCodeNavigator.CalculateAbsoluteNodeCoordinates(
-					documentCoordinates, relativeErrorCoordinates);
+					absoluteCodeCoordinates, relativeErrorCoordinates);
 				string sourceFragment = SourceCodeNavigator.GetSourceFragment(
 					sourceCode, absoluteErrorCoordinates);
 				string message = warning.Message.Trim();
@@ -2772,150 +2860,6 @@ namespace WebMarkupMin.Core
 				WriteWarning(category, message, _fileContext,
 					absoluteErrorCoordinates.LineNumber, absoluteErrorCoordinates.ColumnNumber, sourceFragment);
 			}
-		}
-
-		/// <summary>
-		/// Processes a inline script content
-		/// </summary>
-		/// <param name="context">Markup parsing context</param>
-		/// <param name="attribute">Attribute</param>
-		/// <returns>Processed inline script content</returns>
-		private string ProcessInlineScriptContent(MarkupParsingContext context, HtmlAttribute attribute)
-		{
-			string scriptContent = attribute.Value;
-			bool forHrefAttribute = attribute.NameInLowercase == "href";
-
-			string result = scriptContent;
-
-			if (_settings.MinifyInlineJsCode && _jsMinifier.IsInlineCodeMinificationSupported)
-			{
-				bool isJavascriptProtocolRemoved = false;
-				if (scriptContent.StartsWith(JS_PROTOCOL, StringComparison.OrdinalIgnoreCase))
-				{
-					result = _jsProtocolRegex.Replace(result, string.Empty);
-					isJavascriptProtocolRemoved = true;
-				}
-
-				CodeMinificationResult minificationResult = _jsMinifier.Minify(result, true);
-				if (minificationResult.Errors.Count == 0)
-				{
-					result = minificationResult.MinifiedContent ?? string.Empty;
-				}
-
-				if (minificationResult.Errors.Count > 0 || minificationResult.Warnings.Count > 0)
-				{
-					string sourceCode = context.SourceCode;
-					SourceCodeNodeCoordinates tagCoordinates = context.NodeCoordinates;
-					SourceCodeNodeCoordinates attributeCoordinates = attribute.ValueCoordinates;
-
-					foreach (MinificationErrorInfo error in minificationResult.Errors)
-					{
-						var relativeErrorCoordinates = new SourceCodeNodeCoordinates(error.LineNumber, error.ColumnNumber);
-						SourceCodeNodeCoordinates absoluteErrorCoordinates = CalculateAbsoluteInlineCodeErrorCoordinates(
-							tagCoordinates, attributeCoordinates, relativeErrorCoordinates);
-						string sourceFragment = SourceCodeNavigator.GetSourceFragment(
-							sourceCode, absoluteErrorCoordinates);
-						string message = error.Message.Trim();
-
-						WriteError(LogCategoryConstants.JsMinificationError, message, _fileContext,
-							absoluteErrorCoordinates.LineNumber, absoluteErrorCoordinates.ColumnNumber, sourceFragment);
-					}
-
-					foreach (MinificationErrorInfo warning in minificationResult.Warnings)
-					{
-						var relativeErrorCoordinates = new SourceCodeNodeCoordinates(warning.LineNumber, warning.ColumnNumber);
-						SourceCodeNodeCoordinates absoluteErrorCoordinates = CalculateAbsoluteInlineCodeErrorCoordinates(
-							tagCoordinates, attributeCoordinates, relativeErrorCoordinates);
-						string sourceFragment = SourceCodeNavigator.GetSourceFragment(
-							sourceCode, absoluteErrorCoordinates);
-						string message = warning.Message.Trim();
-
-						WriteWarning(LogCategoryConstants.JsMinificationWarning, message, _fileContext,
-							absoluteErrorCoordinates.LineNumber, absoluteErrorCoordinates.ColumnNumber, sourceFragment);
-					}
-				}
-
-				if (isJavascriptProtocolRemoved
-					&& (forHrefAttribute || !_settings.RemoveJsProtocolFromAttributes))
-				{
-					result = JS_PROTOCOL + result;
-				}
-			}
-			else
-			{
-				result = result.Trim();
-
-				if (!forHrefAttribute && _settings.RemoveJsProtocolFromAttributes)
-				{
-					result = _jsProtocolRegex.Replace(result, string.Empty);
-				}
-			}
-
-			result = Utils.RemoveEndingSemicolons(result);
-
-			return result;
-		}
-
-		/// <summary>
-		/// Processes a inline style content
-		/// </summary>
-		/// <param name="context">Markup parsing context</param>
-		/// <param name="attribute">Attribute</param>
-		/// <returns>Processed inline style content</returns>
-		private string ProcessInlineStyleContent(MarkupParsingContext context, HtmlAttribute attribute)
-		{
-			string styleContent = attribute.Value;
-
-			string result = styleContent;
-			if (_settings.MinifyInlineCssCode && _cssMinifier.IsInlineCodeMinificationSupported)
-			{
-				CodeMinificationResult minificationResult = _cssMinifier.Minify(result, true);
-				if (minificationResult.Errors.Count == 0)
-				{
-					result = minificationResult.MinifiedContent ?? string.Empty;
-				}
-
-				if (minificationResult.Errors.Count > 0 || minificationResult.Warnings.Count > 0)
-				{
-					string sourceCode = context.SourceCode;
-					SourceCodeNodeCoordinates tagCoordinates = context.NodeCoordinates;
-					SourceCodeNodeCoordinates attributeCoordinates = attribute.ValueCoordinates;
-
-					foreach (MinificationErrorInfo error in minificationResult.Errors)
-					{
-						var relativeErrorCoordinates = new SourceCodeNodeCoordinates(error.LineNumber, error.ColumnNumber);
-						SourceCodeNodeCoordinates absoluteErrorCoordinates = CalculateAbsoluteInlineCodeErrorCoordinates(
-							tagCoordinates, attributeCoordinates, relativeErrorCoordinates);
-						string sourceFragment = SourceCodeNavigator.GetSourceFragment(
-							sourceCode, absoluteErrorCoordinates);
-						string message = error.Message.Trim();
-
-						WriteError(LogCategoryConstants.CssMinificationError, message, _fileContext,
-							absoluteErrorCoordinates.LineNumber, absoluteErrorCoordinates.ColumnNumber, sourceFragment);
-					}
-
-					foreach (MinificationErrorInfo warning in minificationResult.Warnings)
-					{
-						var relativeErrorCoordinates = new SourceCodeNodeCoordinates(warning.LineNumber, warning.ColumnNumber);
-						SourceCodeNodeCoordinates absoluteErrorCoordinates = CalculateAbsoluteInlineCodeErrorCoordinates(
-							tagCoordinates, attributeCoordinates, relativeErrorCoordinates);
-						string sourceFragment = SourceCodeNavigator.GetSourceFragment(
-							sourceCode, absoluteErrorCoordinates);
-						string message = warning.Message.Trim();
-
-						WriteWarning(LogCategoryConstants.CssMinificationWarning, message, _fileContext,
-							absoluteErrorCoordinates.LineNumber, absoluteErrorCoordinates.ColumnNumber, sourceFragment);
-					}
-				}
-			}
-			else
-			{
-				result = result.Trim();
-			}
-
-			result = Utils.RemoveEndingSemicolons(result);
-
-			return result;
 		}
 
 		#region Knockout helpers

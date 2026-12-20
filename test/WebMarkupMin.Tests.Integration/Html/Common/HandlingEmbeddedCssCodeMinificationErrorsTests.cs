@@ -48,40 +48,40 @@ namespace WebMarkupMin.Tests.Integration.Html.Common.Minification
 				;
 
 			// Act
-			IList<MinificationErrorInfo> errorsA = _nullMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsB = _kristensenMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsC = _msAjaxMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsD = _nuglifyMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsE = _yuiMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nullErrors = _nullMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> kristensenErrors = _kristensenMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> msAjaxErrors = _msAjaxMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nuglifyErrors = _nuglifyMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> yuiErrors = _yuiMinifier.Minify(input).Errors;
 
 			// Assert
-			Assert.Equal(0, errorsA.Count);
+			Assert.Equal(0, nullErrors.Count);
 
-			Assert.Equal(0, errorsB.Count);
+			Assert.Equal(0, kristensenErrors.Count);
 
-			Assert.Equal(3, errorsC.Count);
-			Assert.Equal("Unterminated string: \"✓;", errorsC[0].Message);
-			Assert.Equal(4, errorsC[0].LineNumber);
-			Assert.Equal(0, errorsC[0].ColumnNumber);
-			Assert.Equal("Expected expression, found '\"✓;\r\n'", errorsC[1].Message);
-			Assert.Equal(3, errorsC[1].LineNumber);
-			Assert.Equal(18, errorsC[1].ColumnNumber);
-			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", errorsC[2].Message);
-			Assert.Equal(8, errorsC[2].LineNumber);
-			Assert.Equal(9, errorsC[2].ColumnNumber);
+			Assert.Equal(3, msAjaxErrors.Count);
+			Assert.Equal("Unterminated string: \"✓;", msAjaxErrors[0].Message);
+			Assert.Equal(4, msAjaxErrors[0].LineNumber);
+			Assert.Equal(0, msAjaxErrors[0].ColumnNumber);
+			Assert.Equal("Expected expression, found '\"✓;\r\n'", msAjaxErrors[1].Message);
+			Assert.Equal(3, msAjaxErrors[1].LineNumber);
+			Assert.Equal(18, msAjaxErrors[1].ColumnNumber);
+			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", msAjaxErrors[2].Message);
+			Assert.Equal(8, msAjaxErrors[2].LineNumber);
+			Assert.Equal(9, msAjaxErrors[2].ColumnNumber);
 
-			Assert.Equal(3, errorsD.Count);
-			Assert.Equal("Unterminated string: \"✓;", errorsD[0].Message);
-			Assert.Equal(3, errorsD[0].LineNumber);
-			Assert.Equal(25, errorsD[0].ColumnNumber);
-			Assert.Equal("Expected expression, found '\"✓;\r\n'", errorsD[1].Message);
-			Assert.Equal(3, errorsD[1].LineNumber);
-			Assert.Equal(18, errorsD[1].ColumnNumber);
-			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", errorsD[2].Message);
-			Assert.Equal(8, errorsD[2].LineNumber);
-			Assert.Equal(9, errorsD[2].ColumnNumber);
+			Assert.Equal(3, nuglifyErrors.Count);
+			Assert.Equal("Unterminated string: \"✓;", nuglifyErrors[0].Message);
+			Assert.Equal(3, nuglifyErrors[0].LineNumber);
+			Assert.Equal(25, nuglifyErrors[0].ColumnNumber);
+			Assert.Equal("Expected expression, found '\"✓;\r\n'", nuglifyErrors[1].Message);
+			Assert.Equal(3, nuglifyErrors[1].LineNumber);
+			Assert.Equal(18, nuglifyErrors[1].ColumnNumber);
+			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", nuglifyErrors[2].Message);
+			Assert.Equal(8, nuglifyErrors[2].LineNumber);
+			Assert.Equal(9, nuglifyErrors[2].ColumnNumber);
 
-			Assert.Equal(0, errorsE.Count);
+			Assert.Equal(0, yuiErrors.Count);
 		}
 
 		[Fact]
@@ -103,40 +103,40 @@ namespace WebMarkupMin.Tests.Integration.Html.Common.Minification
 				;
 
 			// Act
-			IList<MinificationErrorInfo> errorsA = _nullMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsB = _kristensenMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsC = _msAjaxMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsD = _nuglifyMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsE = _yuiMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nullErrors = _nullMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> kristensenErrors = _kristensenMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> msAjaxErrors = _msAjaxMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nuglifyErrors = _nuglifyMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> yuiErrors = _yuiMinifier.Minify(input).Errors;
 
 			// Assert
-			Assert.Equal(0, errorsA.Count);
+			Assert.Equal(0, nullErrors.Count);
 
-			Assert.Equal(0, errorsB.Count);
+			Assert.Equal(0, kristensenErrors.Count);
 
-			Assert.Equal(3, errorsC.Count);
-			Assert.Equal("Unterminated string: \"✓;", errorsC[0].Message);
-			Assert.Equal(5, errorsC[0].LineNumber);
-			Assert.Equal(0, errorsC[0].ColumnNumber);
-			Assert.Equal("Expected expression, found '\"✓;\r\n'", errorsC[1].Message);
-			Assert.Equal(4, errorsC[1].LineNumber);
-			Assert.Equal(18, errorsC[1].ColumnNumber);
-			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", errorsC[2].Message);
-			Assert.Equal(9, errorsC[2].LineNumber);
-			Assert.Equal(9, errorsC[2].ColumnNumber);
+			Assert.Equal(3, msAjaxErrors.Count);
+			Assert.Equal("Unterminated string: \"✓;", msAjaxErrors[0].Message);
+			Assert.Equal(5, msAjaxErrors[0].LineNumber);
+			Assert.Equal(0, msAjaxErrors[0].ColumnNumber);
+			Assert.Equal("Expected expression, found '\"✓;\r\n'", msAjaxErrors[1].Message);
+			Assert.Equal(4, msAjaxErrors[1].LineNumber);
+			Assert.Equal(18, msAjaxErrors[1].ColumnNumber);
+			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", msAjaxErrors[2].Message);
+			Assert.Equal(9, msAjaxErrors[2].LineNumber);
+			Assert.Equal(9, msAjaxErrors[2].ColumnNumber);
 
-			Assert.Equal(3, errorsD.Count);
-			Assert.Equal("Unterminated string: \"✓;", errorsD[0].Message);
-			Assert.Equal(4, errorsD[0].LineNumber);
-			Assert.Equal(25, errorsD[0].ColumnNumber);
-			Assert.Equal("Expected expression, found '\"✓;\r\n'", errorsD[1].Message);
-			Assert.Equal(4, errorsD[1].LineNumber);
-			Assert.Equal(18, errorsD[1].ColumnNumber);
-			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", errorsD[2].Message);
-			Assert.Equal(9, errorsD[2].LineNumber);
-			Assert.Equal(9, errorsD[2].ColumnNumber);
+			Assert.Equal(3, nuglifyErrors.Count);
+			Assert.Equal("Unterminated string: \"✓;", nuglifyErrors[0].Message);
+			Assert.Equal(4, nuglifyErrors[0].LineNumber);
+			Assert.Equal(25, nuglifyErrors[0].ColumnNumber);
+			Assert.Equal("Expected expression, found '\"✓;\r\n'", nuglifyErrors[1].Message);
+			Assert.Equal(4, nuglifyErrors[1].LineNumber);
+			Assert.Equal(18, nuglifyErrors[1].ColumnNumber);
+			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", nuglifyErrors[2].Message);
+			Assert.Equal(9, nuglifyErrors[2].LineNumber);
+			Assert.Equal(9, nuglifyErrors[2].ColumnNumber);
 
-			Assert.Equal(0, errorsE.Count);
+			Assert.Equal(0, yuiErrors.Count);
 		}
 
 		[Fact]
@@ -158,40 +158,40 @@ namespace WebMarkupMin.Tests.Integration.Html.Common.Minification
 				;
 
 			// Act
-			IList<MinificationErrorInfo> errorsA = _nullMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsB = _kristensenMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsC = _msAjaxMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsD = _nuglifyMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsE = _yuiMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nullErrors = _nullMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> kristensenErrors = _kristensenMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> msAjaxErrors = _msAjaxMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nuglifyErrors = _nuglifyMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> yuiErrors = _yuiMinifier.Minify(input).Errors;
 
 			// Assert
-			Assert.Equal(0, errorsA.Count);
+			Assert.Equal(0, nullErrors.Count);
 
-			Assert.Equal(0, errorsB.Count);
+			Assert.Equal(0, kristensenErrors.Count);
 
-			Assert.Equal(3, errorsC.Count);
-			Assert.Equal("Unterminated string: \"✓;", errorsC[0].Message);
-			Assert.Equal(5, errorsC[0].LineNumber);
-			Assert.Equal(0, errorsC[0].ColumnNumber);
-			Assert.Equal("Expected expression, found '\"✓;\r\n'", errorsC[1].Message);
-			Assert.Equal(4, errorsC[1].LineNumber);
-			Assert.Equal(18, errorsC[1].ColumnNumber);
-			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", errorsC[2].Message);
-			Assert.Equal(9, errorsC[2].LineNumber);
-			Assert.Equal(9, errorsC[2].ColumnNumber);
+			Assert.Equal(3, msAjaxErrors.Count);
+			Assert.Equal("Unterminated string: \"✓;", msAjaxErrors[0].Message);
+			Assert.Equal(5, msAjaxErrors[0].LineNumber);
+			Assert.Equal(0, msAjaxErrors[0].ColumnNumber);
+			Assert.Equal("Expected expression, found '\"✓;\r\n'", msAjaxErrors[1].Message);
+			Assert.Equal(4, msAjaxErrors[1].LineNumber);
+			Assert.Equal(18, msAjaxErrors[1].ColumnNumber);
+			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", msAjaxErrors[2].Message);
+			Assert.Equal(9, msAjaxErrors[2].LineNumber);
+			Assert.Equal(9, msAjaxErrors[2].ColumnNumber);
 
-			Assert.Equal(3, errorsD.Count);
-			Assert.Equal("Unterminated string: \"✓;", errorsD[0].Message);
-			Assert.Equal(4, errorsD[0].LineNumber);
-			Assert.Equal(25, errorsD[0].ColumnNumber);
-			Assert.Equal("Expected expression, found '\"✓;\r\n'", errorsD[1].Message);
-			Assert.Equal(4, errorsD[1].LineNumber);
-			Assert.Equal(18, errorsD[1].ColumnNumber);
-			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", errorsD[2].Message);
-			Assert.Equal(9, errorsD[2].LineNumber);
-			Assert.Equal(9, errorsD[2].ColumnNumber);
+			Assert.Equal(3, nuglifyErrors.Count);
+			Assert.Equal("Unterminated string: \"✓;", nuglifyErrors[0].Message);
+			Assert.Equal(4, nuglifyErrors[0].LineNumber);
+			Assert.Equal(25, nuglifyErrors[0].ColumnNumber);
+			Assert.Equal("Expected expression, found '\"✓;\r\n'", nuglifyErrors[1].Message);
+			Assert.Equal(4, nuglifyErrors[1].LineNumber);
+			Assert.Equal(18, nuglifyErrors[1].ColumnNumber);
+			Assert.Equal("Expected semicolon or closing curly-brace, found 'rgba('", nuglifyErrors[2].Message);
+			Assert.Equal(9, nuglifyErrors[2].LineNumber);
+			Assert.Equal(9, nuglifyErrors[2].ColumnNumber);
 
-			Assert.Equal(0, errorsE.Count);
+			Assert.Equal(0, yuiErrors.Count);
 		}
 
 		#region IDisposable implementation

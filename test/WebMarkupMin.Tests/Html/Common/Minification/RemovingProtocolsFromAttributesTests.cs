@@ -94,7 +94,7 @@ namespace WebMarkupMin.Tests.Html.Common.Minification
 			const string targetOutput2B = "<p onclick=\"hideSuggest()\">Some text…</p>";
 
 			const string input3 = "<p onclick=\" JavaScript: switchHPLeaders(this, 'rus'); return false; \">Some text…</p>";
-			const string targetOutput3A = "<p onclick=\"JavaScript: switchHPLeaders(this, 'rus'); return false\">Some text…</p>";
+			const string targetOutput3A = "<p onclick=\"javascript:switchHPLeaders(this, 'rus'); return false\">Some text…</p>";
 			const string targetOutput3B = "<p onclick=\"switchHPLeaders(this, 'rus'); return false\">Some text…</p>";
 
 			const string input4 = "<p title=\"javascript:(function(){ /* Some code… */ })()\">Some text…</p>";

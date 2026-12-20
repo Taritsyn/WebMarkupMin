@@ -43,58 +43,58 @@ namespace WebMarkupMin.Tests.Integration.Html.Common.Minification
 				;
 
 			// Act
-			IList<MinificationErrorInfo> errorsA = _nullMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsB = _crockfordMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsC = _msAjaxMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsD = _nuglifyMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsE = _yuiMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nullErrors = _nullMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> crockfordErrors = _crockfordMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> msAjaxErrors = _msAjaxMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nuglifyErrors = _nuglifyMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> yuiErrors = _yuiMinifier.Minify(input).Errors;
 
 			// Assert
-			Assert.Equal(0, errorsA.Count);
+			Assert.Equal(0, nullErrors.Count);
 
-			Assert.Equal(1, errorsB.Count);
-			Assert.Equal("Unterminated string literal.", errorsB[0].Message);
-			Assert.Equal(1, errorsB[0].LineNumber);
-			Assert.Equal(32, errorsB[0].ColumnNumber);
+			Assert.Equal(1, crockfordErrors.Count);
+			Assert.Equal("Unterminated string literal.", crockfordErrors[0].Message);
+			Assert.Equal(1, crockfordErrors[0].LineNumber);
+			Assert.Equal(32, crockfordErrors[0].ColumnNumber);
 
-			Assert.Equal(4, errorsC.Count);
-			Assert.Equal("Unterminated string constant: \"Hello, World!);", errorsC[0].Message);
-			Assert.Equal(3, errorsC[0].LineNumber);
-			Assert.Equal(33, errorsC[0].ColumnNumber);
-			Assert.Equal("Expected ')': customWindow", errorsC[1].Message);
-			Assert.Equal(4, errorsC[1].LineNumber);
-			Assert.Equal(5, errorsC[1].ColumnNumber);
-			Assert.Equal("Expected expression: ;", errorsC[2].Message);
-			Assert.Equal(4, errorsC[2].LineNumber);
-			Assert.Equal(24, errorsC[2].ColumnNumber);
-			Assert.Equal("Expected ')': ;", errorsC[3].Message);
-			Assert.Equal(4, errorsC[3].LineNumber);
-			Assert.Equal(24, errorsC[3].ColumnNumber);
+			Assert.Equal(4, msAjaxErrors.Count);
+			Assert.Equal("Unterminated string constant: \"Hello, World!);", msAjaxErrors[0].Message);
+			Assert.Equal(3, msAjaxErrors[0].LineNumber);
+			Assert.Equal(33, msAjaxErrors[0].ColumnNumber);
+			Assert.Equal("Expected ')': customWindow", msAjaxErrors[1].Message);
+			Assert.Equal(4, msAjaxErrors[1].LineNumber);
+			Assert.Equal(5, msAjaxErrors[1].ColumnNumber);
+			Assert.Equal("Expected expression: ;", msAjaxErrors[2].Message);
+			Assert.Equal(4, msAjaxErrors[2].LineNumber);
+			Assert.Equal(24, msAjaxErrors[2].ColumnNumber);
+			Assert.Equal("Expected ')': ;", msAjaxErrors[3].Message);
+			Assert.Equal(4, msAjaxErrors[3].LineNumber);
+			Assert.Equal(24, msAjaxErrors[3].ColumnNumber);
 
-			Assert.Equal(4, errorsD.Count);
-			Assert.Equal("Unterminated string constant: \"Hello, World!);", errorsD[0].Message);
-			Assert.Equal(3, errorsD[0].LineNumber);
-			Assert.Equal(33, errorsD[0].ColumnNumber);
-			Assert.Equal("Expected ')': customWindow", errorsD[1].Message);
-			Assert.Equal(4, errorsD[1].LineNumber);
-			Assert.Equal(5, errorsD[1].ColumnNumber);
-			Assert.Equal("Expected expression: ;", errorsD[2].Message);
-			Assert.Equal(4, errorsD[2].LineNumber);
-			Assert.Equal(24, errorsD[2].ColumnNumber);
-			Assert.Equal("Expected ')': ;", errorsD[3].Message);
-			Assert.Equal(4, errorsD[3].LineNumber);
-			Assert.Equal(24, errorsD[3].ColumnNumber);
+			Assert.Equal(4, nuglifyErrors.Count);
+			Assert.Equal("Unterminated string constant: \"Hello, World!);", nuglifyErrors[0].Message);
+			Assert.Equal(3, nuglifyErrors[0].LineNumber);
+			Assert.Equal(33, nuglifyErrors[0].ColumnNumber);
+			Assert.Equal("Expected ')': customWindow", nuglifyErrors[1].Message);
+			Assert.Equal(4, nuglifyErrors[1].LineNumber);
+			Assert.Equal(5, nuglifyErrors[1].ColumnNumber);
+			Assert.Equal("Expected expression: ;", nuglifyErrors[2].Message);
+			Assert.Equal(4, nuglifyErrors[2].LineNumber);
+			Assert.Equal(24, nuglifyErrors[2].ColumnNumber);
+			Assert.Equal("Expected ')': ;", nuglifyErrors[3].Message);
+			Assert.Equal(4, nuglifyErrors[3].LineNumber);
+			Assert.Equal(24, nuglifyErrors[3].ColumnNumber);
 
-			Assert.Equal(3, errorsE.Count);
-			Assert.Equal("unterminated string literal", errorsE[0].Message);
-			Assert.Equal(3, errorsE[0].LineNumber);
-			Assert.Equal(48, errorsE[0].ColumnNumber);
-			Assert.Equal("syntax error", errorsE[1].Message);
-			Assert.Equal(3, errorsE[1].LineNumber);
-			Assert.Equal(48, errorsE[1].ColumnNumber);
-			Assert.Equal("syntax error", errorsE[2].Message);
-			Assert.Equal(4, errorsE[2].LineNumber);
-			Assert.Equal(18, errorsE[2].ColumnNumber);
+			Assert.Equal(3, yuiErrors.Count);
+			Assert.Equal("unterminated string literal", yuiErrors[0].Message);
+			Assert.Equal(3, yuiErrors[0].LineNumber);
+			Assert.Equal(48, yuiErrors[0].ColumnNumber);
+			Assert.Equal("syntax error", yuiErrors[1].Message);
+			Assert.Equal(3, yuiErrors[1].LineNumber);
+			Assert.Equal(48, yuiErrors[1].ColumnNumber);
+			Assert.Equal("syntax error", yuiErrors[2].Message);
+			Assert.Equal(4, yuiErrors[2].LineNumber);
+			Assert.Equal(18, yuiErrors[2].ColumnNumber);
 		}
 
 		[Fact]
@@ -111,58 +111,58 @@ namespace WebMarkupMin.Tests.Integration.Html.Common.Minification
 				;
 
 			// Act
-			IList<MinificationErrorInfo> errorsA = _nullMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsB = _crockfordMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsC = _msAjaxMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsD = _nuglifyMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsE = _yuiMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nullErrors = _nullMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> crockfordErrors = _crockfordMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> msAjaxErrors = _msAjaxMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nuglifyErrors = _nuglifyMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> yuiErrors = _yuiMinifier.Minify(input).Errors;
 
 			// Assert
-			Assert.Equal(0, errorsA.Count);
+			Assert.Equal(0, nullErrors.Count);
 
-			Assert.Equal(1, errorsB.Count);
-			Assert.Equal("Unterminated string literal.", errorsB[0].Message);
-			Assert.Equal(3, errorsB[0].LineNumber);
-			Assert.Equal(1, errorsB[0].ColumnNumber);
+			Assert.Equal(1, crockfordErrors.Count);
+			Assert.Equal("Unterminated string literal.", crockfordErrors[0].Message);
+			Assert.Equal(3, crockfordErrors[0].LineNumber);
+			Assert.Equal(1, crockfordErrors[0].ColumnNumber);
 
-			Assert.Equal(4, errorsC.Count);
-			Assert.Equal("Unterminated string constant: \"Hello, World!);", errorsC[0].Message);
-			Assert.Equal(4, errorsC[0].LineNumber);
-			Assert.Equal(33, errorsC[0].ColumnNumber);
-			Assert.Equal("Expected ')': customWindow", errorsC[1].Message);
-			Assert.Equal(5, errorsC[1].LineNumber);
-			Assert.Equal(5, errorsC[1].ColumnNumber);
-			Assert.Equal("Expected expression: ;", errorsC[2].Message);
-			Assert.Equal(5, errorsC[2].LineNumber);
-			Assert.Equal(24, errorsC[2].ColumnNumber);
-			Assert.Equal("Expected ')': ;", errorsC[3].Message);
-			Assert.Equal(5, errorsC[3].LineNumber);
-			Assert.Equal(24, errorsC[3].ColumnNumber);
+			Assert.Equal(4, msAjaxErrors.Count);
+			Assert.Equal("Unterminated string constant: \"Hello, World!);", msAjaxErrors[0].Message);
+			Assert.Equal(4, msAjaxErrors[0].LineNumber);
+			Assert.Equal(33, msAjaxErrors[0].ColumnNumber);
+			Assert.Equal("Expected ')': customWindow", msAjaxErrors[1].Message);
+			Assert.Equal(5, msAjaxErrors[1].LineNumber);
+			Assert.Equal(5, msAjaxErrors[1].ColumnNumber);
+			Assert.Equal("Expected expression: ;", msAjaxErrors[2].Message);
+			Assert.Equal(5, msAjaxErrors[2].LineNumber);
+			Assert.Equal(24, msAjaxErrors[2].ColumnNumber);
+			Assert.Equal("Expected ')': ;", msAjaxErrors[3].Message);
+			Assert.Equal(5, msAjaxErrors[3].LineNumber);
+			Assert.Equal(24, msAjaxErrors[3].ColumnNumber);
 
-			Assert.Equal(4, errorsD.Count);
-			Assert.Equal("Unterminated string constant: \"Hello, World!);", errorsD[0].Message);
-			Assert.Equal(4, errorsD[0].LineNumber);
-			Assert.Equal(33, errorsD[0].ColumnNumber);
-			Assert.Equal("Expected ')': customWindow", errorsD[1].Message);
-			Assert.Equal(5, errorsD[1].LineNumber);
-			Assert.Equal(5, errorsD[1].ColumnNumber);
-			Assert.Equal("Expected expression: ;", errorsD[2].Message);
-			Assert.Equal(5, errorsD[2].LineNumber);
-			Assert.Equal(24, errorsD[2].ColumnNumber);
-			Assert.Equal("Expected ')': ;", errorsD[3].Message);
-			Assert.Equal(5, errorsD[3].LineNumber);
-			Assert.Equal(24, errorsD[3].ColumnNumber);
+			Assert.Equal(4, nuglifyErrors.Count);
+			Assert.Equal("Unterminated string constant: \"Hello, World!);", nuglifyErrors[0].Message);
+			Assert.Equal(4, nuglifyErrors[0].LineNumber);
+			Assert.Equal(33, nuglifyErrors[0].ColumnNumber);
+			Assert.Equal("Expected ')': customWindow", nuglifyErrors[1].Message);
+			Assert.Equal(5, nuglifyErrors[1].LineNumber);
+			Assert.Equal(5, nuglifyErrors[1].ColumnNumber);
+			Assert.Equal("Expected expression: ;", nuglifyErrors[2].Message);
+			Assert.Equal(5, nuglifyErrors[2].LineNumber);
+			Assert.Equal(24, nuglifyErrors[2].ColumnNumber);
+			Assert.Equal("Expected ')': ;", nuglifyErrors[3].Message);
+			Assert.Equal(5, nuglifyErrors[3].LineNumber);
+			Assert.Equal(24, nuglifyErrors[3].ColumnNumber);
 
-			Assert.Equal(3, errorsE.Count);
-			Assert.Equal("unterminated string literal", errorsE[0].Message);
-			Assert.Equal(4, errorsE[0].LineNumber);
-			Assert.Equal(48, errorsE[0].ColumnNumber);
-			Assert.Equal("syntax error", errorsE[1].Message);
-			Assert.Equal(4, errorsE[1].LineNumber);
-			Assert.Equal(48, errorsE[1].ColumnNumber);
-			Assert.Equal("syntax error", errorsE[2].Message);
-			Assert.Equal(5, errorsE[2].LineNumber);
-			Assert.Equal(18, errorsE[2].ColumnNumber);
+			Assert.Equal(3, yuiErrors.Count);
+			Assert.Equal("unterminated string literal", yuiErrors[0].Message);
+			Assert.Equal(4, yuiErrors[0].LineNumber);
+			Assert.Equal(48, yuiErrors[0].ColumnNumber);
+			Assert.Equal("syntax error", yuiErrors[1].Message);
+			Assert.Equal(4, yuiErrors[1].LineNumber);
+			Assert.Equal(48, yuiErrors[1].ColumnNumber);
+			Assert.Equal("syntax error", yuiErrors[2].Message);
+			Assert.Equal(5, yuiErrors[2].LineNumber);
+			Assert.Equal(18, yuiErrors[2].ColumnNumber);
 		}
 
 		[Fact]
@@ -179,58 +179,58 @@ namespace WebMarkupMin.Tests.Integration.Html.Common.Minification
 				;
 
 			// Act
-			IList<MinificationErrorInfo> errorsA = _nullMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsB = _crockfordMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsC = _msAjaxMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsD = _nuglifyMinifier.Minify(input).Errors;
-			IList<MinificationErrorInfo> errorsE = _yuiMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nullErrors = _nullMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> crockfordErrors = _crockfordMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> msAjaxErrors = _msAjaxMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> nuglifyErrors = _nuglifyMinifier.Minify(input).Errors;
+			IList<MinificationErrorInfo> yuiErrors = _yuiMinifier.Minify(input).Errors;
 
 			// Assert
-			Assert.Equal(0, errorsA.Count);
+			Assert.Equal(0, nullErrors.Count);
 
-			Assert.Equal(1, errorsB.Count);
-			Assert.Equal("Unterminated string literal.", errorsB[0].Message);
-			Assert.Equal(3, errorsB[0].LineNumber);
-			Assert.Equal(1, errorsB[0].ColumnNumber);
+			Assert.Equal(1, crockfordErrors.Count);
+			Assert.Equal("Unterminated string literal.", crockfordErrors[0].Message);
+			Assert.Equal(3, crockfordErrors[0].LineNumber);
+			Assert.Equal(1, crockfordErrors[0].ColumnNumber);
 
-			Assert.Equal(4, errorsC.Count);
-			Assert.Equal("Unterminated string constant: \"Hello, World!);", errorsC[0].Message);
-			Assert.Equal(4, errorsC[0].LineNumber);
-			Assert.Equal(33, errorsC[0].ColumnNumber);
-			Assert.Equal("Expected ')': customWindow", errorsC[1].Message);
-			Assert.Equal(5, errorsC[1].LineNumber);
-			Assert.Equal(5, errorsC[1].ColumnNumber);
-			Assert.Equal("Expected expression: ;", errorsC[2].Message);
-			Assert.Equal(5, errorsC[2].LineNumber);
-			Assert.Equal(24, errorsC[2].ColumnNumber);
-			Assert.Equal("Expected ')': ;", errorsC[3].Message);
-			Assert.Equal(5, errorsC[3].LineNumber);
-			Assert.Equal(24, errorsC[3].ColumnNumber);
+			Assert.Equal(4, msAjaxErrors.Count);
+			Assert.Equal("Unterminated string constant: \"Hello, World!);", msAjaxErrors[0].Message);
+			Assert.Equal(4, msAjaxErrors[0].LineNumber);
+			Assert.Equal(33, msAjaxErrors[0].ColumnNumber);
+			Assert.Equal("Expected ')': customWindow", msAjaxErrors[1].Message);
+			Assert.Equal(5, msAjaxErrors[1].LineNumber);
+			Assert.Equal(5, msAjaxErrors[1].ColumnNumber);
+			Assert.Equal("Expected expression: ;", msAjaxErrors[2].Message);
+			Assert.Equal(5, msAjaxErrors[2].LineNumber);
+			Assert.Equal(24, msAjaxErrors[2].ColumnNumber);
+			Assert.Equal("Expected ')': ;", msAjaxErrors[3].Message);
+			Assert.Equal(5, msAjaxErrors[3].LineNumber);
+			Assert.Equal(24, msAjaxErrors[3].ColumnNumber);
 
-			Assert.Equal(4, errorsD.Count);
-			Assert.Equal("Unterminated string constant: \"Hello, World!);", errorsD[0].Message);
-			Assert.Equal(4, errorsD[0].LineNumber);
-			Assert.Equal(33, errorsD[0].ColumnNumber);
-			Assert.Equal("Expected ')': customWindow", errorsD[1].Message);
-			Assert.Equal(5, errorsD[1].LineNumber);
-			Assert.Equal(5, errorsD[1].ColumnNumber);
-			Assert.Equal("Expected expression: ;", errorsD[2].Message);
-			Assert.Equal(5, errorsD[2].LineNumber);
-			Assert.Equal(24, errorsD[2].ColumnNumber);
-			Assert.Equal("Expected ')': ;", errorsD[3].Message);
-			Assert.Equal(5, errorsD[3].LineNumber);
-			Assert.Equal(24, errorsD[3].ColumnNumber);
+			Assert.Equal(4, nuglifyErrors.Count);
+			Assert.Equal("Unterminated string constant: \"Hello, World!);", nuglifyErrors[0].Message);
+			Assert.Equal(4, nuglifyErrors[0].LineNumber);
+			Assert.Equal(33, nuglifyErrors[0].ColumnNumber);
+			Assert.Equal("Expected ')': customWindow", nuglifyErrors[1].Message);
+			Assert.Equal(5, nuglifyErrors[1].LineNumber);
+			Assert.Equal(5, nuglifyErrors[1].ColumnNumber);
+			Assert.Equal("Expected expression: ;", nuglifyErrors[2].Message);
+			Assert.Equal(5, nuglifyErrors[2].LineNumber);
+			Assert.Equal(24, nuglifyErrors[2].ColumnNumber);
+			Assert.Equal("Expected ')': ;", nuglifyErrors[3].Message);
+			Assert.Equal(5, nuglifyErrors[3].LineNumber);
+			Assert.Equal(24, nuglifyErrors[3].ColumnNumber);
 
-			Assert.Equal(3, errorsE.Count);
-			Assert.Equal("unterminated string literal", errorsE[0].Message);
-			Assert.Equal(4, errorsE[0].LineNumber);
-			Assert.Equal(48, errorsE[0].ColumnNumber);
-			Assert.Equal("syntax error", errorsE[1].Message);
-			Assert.Equal(4, errorsE[1].LineNumber);
-			Assert.Equal(48, errorsE[1].ColumnNumber);
-			Assert.Equal("syntax error", errorsE[2].Message);
-			Assert.Equal(5, errorsE[2].LineNumber);
-			Assert.Equal(18, errorsE[2].ColumnNumber);
+			Assert.Equal(3, yuiErrors.Count);
+			Assert.Equal("unterminated string literal", yuiErrors[0].Message);
+			Assert.Equal(4, yuiErrors[0].LineNumber);
+			Assert.Equal(48, yuiErrors[0].ColumnNumber);
+			Assert.Equal("syntax error", yuiErrors[1].Message);
+			Assert.Equal(4, yuiErrors[1].LineNumber);
+			Assert.Equal(48, yuiErrors[1].ColumnNumber);
+			Assert.Equal("syntax error", yuiErrors[2].Message);
+			Assert.Equal(5, yuiErrors[2].LineNumber);
+			Assert.Equal(18, yuiErrors[2].ColumnNumber);
 		}
 
 		#region IDisposable implementation
