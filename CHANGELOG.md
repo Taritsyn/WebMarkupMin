@@ -1,6 +1,10 @@
 Change log
 ==========
 
+## v2.25.1 - December 23, 2026
+ * Improved a performance for the processing of embedded and inline code in HTML/XHTML documents
+ * In WebMarkupMin.AspNetCoreLatest added support for the ASP.NET Core 10.0.16 and 11.0.1
+
 ## v2.25.0 - December 8, 2026
  * Improved a performance of tag parsing for HTML/XHTML documents
  * Now, tag name in HTML/XHTML document being parsed must start with a ASCII letter (`a–zA–Z`). After the starting letter, tag name can include letters, digits (`0–9`), hyphens (`-`), underscores (`_`), colons (`:`), periods (`.`), and most non-ASCII Unicode characters.

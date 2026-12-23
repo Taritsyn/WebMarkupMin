@@ -1,7 +1,7 @@
 
 
    --------------------------------------------------------------------------------
-                  README file for Web Markup Minifier: Core v2.25.0
+                  README file for Web Markup Minifier: Core v2.25.1
 
    --------------------------------------------------------------------------------
 
@@ -46,8 +46,8 @@
    =============
    RELEASE NOTES
    =============
-   Part of the logic for parsing HTML end tags that may contain embedded code has
-   been moved from the `HtmlParser` class to a `HtmlEndTagFinder` class.
+   Improved a performance for the processing of embedded and inline code in
+   HTML/XHTML documents.
 
    =============
    DOCUMENTATION

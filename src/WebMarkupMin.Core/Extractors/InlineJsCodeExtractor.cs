@@ -13,7 +13,8 @@ namespace WebMarkupMin.Core.Extractors
 		/// <summary>
 		/// Instance of the inline JavaScript code extractor
 		/// </summary>
-		private static readonly Lazy<InlineJsCodeExtractor> _instance = new();
+		private static readonly Lazy<InlineJsCodeExtractor> _instance = new(
+			() => new InlineJsCodeExtractor());
 
 		/// <summary>
 		/// Gets a instance of the inline JavaScript code extractor
@@ -22,6 +23,13 @@ namespace WebMarkupMin.Core.Extractors
 		{
 			get { return _instance.Value; }
 		}
+
+
+		/// <summary>
+		/// Private constructor
+		/// </summary>
+		private InlineJsCodeExtractor()
+		{ }
 
 
 		/// <summary>

@@ -26,7 +26,8 @@ namespace WebMarkupMin.Core.Extractors
 		/// <summary>
 		/// Instance of the embedded CSS code extractor
 		/// </summary>
-		private static readonly Lazy<EmbeddedCssCodeExtractor> _instance = new();
+		private static readonly Lazy<EmbeddedCssCodeExtractor> _instance = new(
+			() => new EmbeddedCssCodeExtractor());
 
 		/// <summary>
 		/// Gets a instance of the embedded CSS code extractor
@@ -35,6 +36,13 @@ namespace WebMarkupMin.Core.Extractors
 		{
 			get { return _instance.Value; }
 		}
+
+
+		/// <summary>
+		/// Private constructor
+		/// </summary>
+		private EmbeddedCssCodeExtractor()
+		{ }
 
 
 		/// <summary>

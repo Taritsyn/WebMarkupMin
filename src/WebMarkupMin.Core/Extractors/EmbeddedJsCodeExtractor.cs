@@ -53,7 +53,8 @@ namespace WebMarkupMin.Core.Extractors
 		/// <summary>
 		/// Instance of the embedded JavaScript code extractor
 		/// </summary>
-		private static readonly Lazy<EmbeddedJsCodeExtractor> _instance = new();
+		private static readonly Lazy<EmbeddedJsCodeExtractor> _instance = new(
+			() => new EmbeddedJsCodeExtractor());
 
 		/// <summary>
 		/// Gets a instance of the embedded JavaScript code extractor
@@ -62,6 +63,13 @@ namespace WebMarkupMin.Core.Extractors
 		{
 			get { return _instance.Value; }
 		}
+
+
+		/// <summary>
+		/// Private constructor
+		/// </summary>
+		private EmbeddedJsCodeExtractor()
+		{ }
 
 
 		/// <summary>

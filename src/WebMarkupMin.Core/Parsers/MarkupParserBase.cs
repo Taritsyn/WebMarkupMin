@@ -180,7 +180,9 @@ namespace WebMarkupMin.Core.Parsers
 					content.Substring(cdataTextPosition, cdataTextLength) : string.Empty;
 				CommonHandlers.CdataSection?.Invoke(_context, cdataText);
 
-				_innerContext.IncreasePosition(cdataEndPosition + CDATA_SECTION_END_PART.Length - cdataStartPosition);
+				int cdataSectionLength = cdataEndPosition - cdataStartPosition + CDATA_SECTION_END_PART.Length;
+
+				_innerContext.IncreasePosition(cdataSectionLength);
 				isProcessed = true;
 			}
 

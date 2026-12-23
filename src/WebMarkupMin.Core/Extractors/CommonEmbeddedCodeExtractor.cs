@@ -12,7 +12,8 @@ namespace WebMarkupMin.Core.Extractors
 		/// <summary>
 		/// Instance of the common embedded code extractor
 		/// </summary>
-		private static readonly Lazy<CommonEmbeddedCodeExtractor> _instance = new();
+		private static readonly Lazy<CommonEmbeddedCodeExtractor> _instance = new(
+			() => new CommonEmbeddedCodeExtractor());
 
 		/// <summary>
 		/// Gets a instance of the common embedded code extractor
@@ -21,6 +22,13 @@ namespace WebMarkupMin.Core.Extractors
 		{
 			get { return _instance.Value; }
 		}
+
+
+		/// <summary>
+		/// Private constructor
+		/// </summary>
+		private CommonEmbeddedCodeExtractor()
+		{ }
 
 
 		/// <inheritdoc/>
